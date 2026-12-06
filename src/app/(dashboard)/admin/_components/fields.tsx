@@ -8,6 +8,10 @@ import { Button, Field, Input, cx } from "@/components/kit";
 /**
  * Small inputs the settings forms share. Money is typed in naira and kept in
  * state as kobo, so the payload never needs a conversion at submit time.
+ *
+ * The browser's own step check is off (`step="any"`): it only accepts min + n × step, so with
+ * min 0.1 and step 0.5 it refused 2 or 3 km ("the two nearest valid values are 1.6 and 2.1") and
+ * blocked the save. The forms check ranges and whole numbers themselves.
  */
 export function MoneyInput({
   label,
@@ -27,7 +31,7 @@ export function MoneyInput({
       <Input
         type="number"
         inputMode="decimal"
-        step="0.01"
+        step="any"
         min={min}
         left={<span className="text-xs font-bold">₦</span>}
         value={kobo == null ? "" : String(kobo / 100)}
@@ -56,6 +60,15 @@ export function NumberInput({
   step?: number | string;
   unit?: string;
 }) {
+  const increment = Number(step) > 0 ? Number(step) : 1;
+  // Arrow keys move by `step` (the native spinner would move by 1 with step="any"), within min and max.
+  const nudge = (direction: 1 | -1) => {
+    const decimals = (String(increment).split(".")[1] ?? "").length;
+    let next = Number(((value ?? 0) + direction * increment).toFixed(decimals));
+    if (min != null) next = Math.max(min, next);
+    if (max != null) next = Math.min(max, next);
+    onChange(next);
+  };
   return (
     <Field label={label} hint={hint}>
       <span className="relative block">
@@ -64,9 +77,14 @@ export function NumberInput({
           inputMode="decimal"
           min={min}
           max={max}
-          step={step}
+          step="any"
           value={value == null ? "" : String(value)}
           onChange={(e) => onChange(Number(e.target.value || 0))}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+            e.preventDefault();
+            nudge(e.key === "ArrowUp" ? 1 : -1);
+          }}
           className={cx(unit && "pr-12")}
         />
         {unit ? (

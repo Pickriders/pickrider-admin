@@ -761,7 +761,7 @@ function AddStateDrawer({
 
 type StateDraft = { name: string; config: Required<StateConfig> };
 
-function draftFromState(state: CountryState | undefined): StateDraft {
+export function draftFromState(state: CountryState | undefined): StateDraft {
   const c = ((state?.config ?? {}) as StateConfig) ?? {};
   return {
     name: state?.name ?? "",
@@ -811,7 +811,15 @@ function draftFromState(state: CountryState | undefined): StateDraft {
   };
 }
 
-function StateDrawer({ countryId, stateId, onClose }: { countryId: string; stateId?: string; onClose: () => void }) {
+export function StateDrawer({
+  countryId,
+  stateId,
+  onClose,
+}: {
+  countryId: string;
+  stateId?: string;
+  onClose: () => void;
+}) {
   const canWrite = useCan().can("settings.write");
   const states = useStates(countryId);
   const country = useCountry(countryId);
