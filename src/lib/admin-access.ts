@@ -101,6 +101,12 @@ export const ACTION_ROLES = {
   "incident.manage": OPS,
   // Admin section
   "team.create": ADMINS,
+  /** See the console team and its invitations (PlatformGrowthRoles on the core, the /admin section). */
+  "staff.read": GROWTH,
+  /** Invite people, change roles, suspend, sign out and remove team members (PlatformAdminRoles). */
+  "staff.manage": ADMINS,
+  /** Give or take Super Admin, change a super admin, reset someone's authenticator (SUPER_ADMIN). */
+  "staff.owner": ["SUPER_ADMIN"],
   "settings.write": ADMINS,
   /** Sign-in lockouts: look one up (PlatformAdminRoles on the core) and clear it (SUPER_ADMIN only). */
   "security.lockouts": ADMINS,

@@ -14,6 +14,8 @@ import {
   AcceptOrRejectOrderOfferData,
   AcceptRejectLocationUpdateRequestDto,
   AcceptRejectOfferRequestDto,
+  AcceptStaffInvitationData,
+  AcceptStaffInvitationRequestDto,
   AchievementsSummaryData,
   AchievementsSummaryParams,
   AcknowledgeAchievementData,
@@ -49,8 +51,10 @@ import {
   AdminConfigData,
   AdminCreateAnnouncementData,
   AdminCreateDeveloperIncidentData,
+  AdminCreateStaffInvitationsData,
   AdminCreateTeamData,
   AdminCreateUserData,
+  AdminCreateUserRequestDto,
   AdminDeleteAnnouncementData,
   AdminDropHandoffRiderData,
   AdminDropHandoffRiderRequestDto,
@@ -77,6 +81,7 @@ import {
   AdminGetRiderInsightsProfileParams,
   AdminGetRiderRankData,
   AdminGetRiderRankParams,
+  AdminGetStaffMemberData,
   AdminGetTransactionsData,
   AdminGetTransactionsParams,
   AdminGetUserWalletsData,
@@ -111,6 +116,10 @@ import {
   AdminListOrderMessagesData,
   AdminListRiderReleasesData,
   AdminListSessionsData,
+  AdminListStaffData,
+  AdminListStaffInvitationsData,
+  AdminListStaffInvitationsParams,
+  AdminListStaffParams,
   AdminListTeamsData,
   AdminListTeamsParams,
   AdminLockoutStatusData,
@@ -135,7 +144,10 @@ import {
   AdminRefreshRequestDto,
   AdminRefreshSessionData,
   AdminRejectDeveloperLiveData,
+  AdminRemoveStaffData,
   AdminRemoveUserPhotoData,
+  AdminResendStaffInvitationData,
+  AdminResetStaffMfaData,
   AdminResolveAlertData,
   AdminResolveAlertRequestDto,
   AdminRestoreDeveloperTeamData,
@@ -144,6 +156,7 @@ import {
   AdminRevokeDeveloperKeyData,
   AdminRevokeOtherSessionsData,
   AdminRevokeSessionData,
+  AdminRevokeStaffInvitationData,
   AdminSecurityConfirmData,
   AdminSecurityConfirmRedirectData,
   AdminSecurityConfirmRedirectParams,
@@ -151,6 +164,10 @@ import {
   AdminSendTestEmailsData,
   AdminSetEmailTemplateEnabledData,
   AdminSetWithdrawalRestrictionData,
+  AdminSignOutStaffData,
+  AdminStaffActivityData,
+  AdminStaffRolesData,
+  AdminStaffSummaryData,
   AdminStartHandoffData,
   AdminStartHandoffRequestDto,
   AdminStartHandoffSearchData,
@@ -167,6 +184,9 @@ import {
   AdminUpdateMyPhotoData,
   AdminUpdateOrderStatusRequestDto,
   AdminUpdateSettlementAccountData,
+  AdminUpdateStaffInvitationData,
+  AdminUpdateStaffRolesData,
+  AdminUpdateStaffStatusData,
   AdminUpdateUserVehicleData,
   AdminVerifyDriversLicenseData,
   AnalyticsData,
@@ -231,6 +251,7 @@ import {
   CreateOrderPaymentLinkData,
   CreateSingleOrderData,
   CreateSingleOrderDto,
+  CreateStaffInvitationRequestDto,
   CreateTeamData,
   CreateTeamRequestDto,
   CreateTemplateData,
@@ -242,11 +263,14 @@ import {
   CreateWalletData,
   CreateWebOrderDto,
   CreditPlatformWalletData,
+  CreditPlatformWalletRequestDto,
   CustomersData,
   CustomersOverviewData,
   CustomersOverviewParams,
   CustomersParams,
   DeactivateCouponData,
+  DeclineStaffInvitationData,
+  DeclineStaffInvitationRequestDto,
   DeleteUserAccountData,
   DeleteUserVehicleData,
   DeleteVehicleData,
@@ -451,9 +475,11 @@ import {
   PayOrderRequestDto,
   PayRiderTripData,
   PayRiderTripRequestDto,
+  PayWebOrderRequestDto,
   PeakHoursData,
   PeakHoursParams,
   PreviewEmailTemplateRequestDto,
+  PreviewStaffInvitationData,
   ProviderFeeRowsData,
   ProviderFeeRowsParams,
   ProviderFeesData,
@@ -539,6 +565,7 @@ import {
   SetEmailTemplateEnabledRequestDto,
   SetPinData,
   SetWithdrawalPinDto,
+  StaffInvitationTokenRequestDto,
   StartOrderData,
   StartOrderLocationData,
   SubmitDriversLicenseData,
@@ -607,6 +634,9 @@ import {
   UpdateSettlementAccountData,
   UpdateSettlementAccountRequestDto,
   UpdateSettlementData,
+  UpdateStaffInvitationRequestDto,
+  UpdateStaffRolesRequestDto,
+  UpdateStaffStatusRequestDto,
   UpdateStateDto,
   UpdateStatusData,
   UpdateUserAddressesData,
@@ -2717,7 +2747,7 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
    * @request POST:/api/v1/admins/users
    * @response `201` `AdminCreateUserData`
    */
-  adminCreateUser = (data: CreateUserRequestDto, params: RequestParams = {}) =>
+  adminCreateUser = (data: AdminCreateUserRequestDto, params: RequestParams = {}) =>
     this.request<AdminCreateUserData, any>({
       path: `/api/v1/admins/users`,
       method: "POST",
@@ -3177,19 +3207,23 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
       ...params,
     });
   /**
-   * No description
+   * @description Storefront service only: credits the Pickriders platform wallet with a settled storefront order's commission. Needs the storefront's service login AND the shared dispatch secret, so no ordinary signed-in user can move platform money.
    *
    * @tags wallets
    * @name CreditPlatformWallet
+   * @summary Storefront service only: credit the platform wallet with a commission, in kobo
    * @request POST:/api/v1/wallets/credit-platform
    * @secure
    * @response `201` `CreditPlatformWalletData`
    */
-  creditPlatformWallet = (params: RequestParams = {}) =>
+  creditPlatformWallet = (data: CreditPlatformWalletRequestDto, params: RequestParams = {}) =>
     this.request<CreditPlatformWalletData, any>({
       path: `/api/v1/wallets/credit-platform`,
       method: "POST",
+      body: data,
       secure: true,
+      type: ContentType.Json,
+      format: "json",
       ...params,
     });
   /**
@@ -7488,10 +7522,12 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
    * @request POST:/api/v1/web-orders/{token}/pay
    * @response `201` `PayData`
    */
-  pay = (token: string, params: RequestParams = {}) =>
+  pay = (token: string, data: PayWebOrderRequestDto, params: RequestParams = {}) =>
     this.request<PayData, any>({
       path: `/api/v1/web-orders/${token}/pay`,
       method: "POST",
+      body: data,
+      type: ContentType.Json,
       ...params,
     });
   /**
@@ -7920,6 +7956,325 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
       body: data,
       secure: true,
       type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Newest first. Open ones by default, expired included (resend those).
+   *
+   * @tags admins/staff-invitations
+   * @name AdminListStaffInvitations
+   * @request GET:/api/v1/admins/staff-invitations
+   * @secure
+   * @response `200` `AdminListStaffInvitationsData`
+   */
+  adminListStaffInvitations = (query: AdminListStaffInvitationsParams, params: RequestParams = {}) =>
+    this.request<AdminListStaffInvitationsData, any>({
+      path: `/api/v1/admins/staff-invitations`,
+      method: "GET",
+      query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Emails each address a link valid for 7 days. Addresses that can't be invited come back in `skipped`.
+   *
+   * @tags admins/staff-invitations
+   * @name AdminCreateStaffInvitations
+   * @request POST:/api/v1/admins/staff-invitations
+   * @secure
+   * @response `200` `AdminCreateStaffInvitationsData`
+   * @response `201` `CreateStaffInvitationsResponseDto`
+   */
+  adminCreateStaffInvitations = (data: CreateStaffInvitationRequestDto, params: RequestParams = {}) =>
+    this.request<AdminCreateStaffInvitationsData, any>({
+      path: `/api/v1/admins/staff-invitations`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Changes an open invitation's roles or note; its link keeps working.
+   *
+   * @tags admins/staff-invitations
+   * @name AdminUpdateStaffInvitation
+   * @request PATCH:/api/v1/admins/staff-invitations/{invitationId}
+   * @secure
+   * @response `200` `AdminUpdateStaffInvitationData`
+   */
+  adminUpdateStaffInvitation = (
+    invitationId: string,
+    data: UpdateStaffInvitationRequestDto,
+    params: RequestParams = {},
+  ) =>
+    this.request<AdminUpdateStaffInvitationData, any>({
+      path: `/api/v1/admins/staff-invitations/${invitationId}`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Withdraws an open invitation; its link stops working.
+   *
+   * @tags admins/staff-invitations
+   * @name AdminRevokeStaffInvitation
+   * @request DELETE:/api/v1/admins/staff-invitations/{invitationId}
+   * @secure
+   * @response `200` `AdminRevokeStaffInvitationData`
+   */
+  adminRevokeStaffInvitation = (invitationId: string, params: RequestParams = {}) =>
+    this.request<AdminRevokeStaffInvitationData, any>({
+      path: `/api/v1/admins/staff-invitations/${invitationId}`,
+      method: "DELETE",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description A fresh link and another 7 days; the previous link stops working. At most once a minute.
+   *
+   * @tags admins/staff-invitations
+   * @name AdminResendStaffInvitation
+   * @request POST:/api/v1/admins/staff-invitations/{invitationId}/resend
+   * @secure
+   * @response `200` `AdminResendStaffInvitationData`
+   */
+  adminResendStaffInvitation = (invitationId: string, params: RequestParams = {}) =>
+    this.request<AdminResendStaffInvitationData, any>({
+      path: `/api/v1/admins/staff-invitations/${invitationId}/resend`,
+      method: "POST",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Roles, inviter, and what accepting needs. 404 unknown, 410 accepted, declined, withdrawn or expired.
+   *
+   * @tags staff-invitations
+   * @name PreviewStaffInvitation
+   * @request POST:/api/v1/staff-invitations/preview
+   * @response `200` `PreviewStaffInvitationData`
+   */
+  previewStaffInvitation = (data: StaffInvitationTokenRequestDto, params: RequestParams = {}) =>
+    this.request<PreviewStaffInvitationData, any>({
+      path: `/api/v1/staff-invitations/preview`,
+      method: "POST",
+      body: data,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description An existing account just accepts; a new person sends their name and a password.
+   *
+   * @tags staff-invitations
+   * @name AcceptStaffInvitation
+   * @request POST:/api/v1/staff-invitations/accept
+   * @response `200` `AcceptStaffInvitationData`
+   */
+  acceptStaffInvitation = (data: AcceptStaffInvitationRequestDto, params: RequestParams = {}) =>
+    this.request<AcceptStaffInvitationData, any>({
+      path: `/api/v1/staff-invitations/accept`,
+      method: "POST",
+      body: data,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description No account needed: the link itself is the proof. A reason is optional.
+   *
+   * @tags staff-invitations
+   * @name DeclineStaffInvitation
+   * @request POST:/api/v1/staff-invitations/decline
+   * @response `204` `DeclineStaffInvitationData`
+   */
+  declineStaffInvitation = (data: DeclineStaffInvitationRequestDto, params: RequestParams = {}) =>
+    this.request<DeclineStaffInvitationData, any>({
+      path: `/api/v1/staff-invitations/decline`,
+      method: "POST",
+      body: data,
+      type: ContentType.Json,
+      ...params,
+    });
+  /**
+   * @description The staff roles and what each opens up, with what the signed-in admin may grant.
+   *
+   * @tags admins/staff
+   * @name AdminStaffRoles
+   * @request GET:/api/v1/admins/staff/roles
+   * @secure
+   * @response `200` `AdminStaffRolesData`
+   */
+  adminStaffRoles = (params: RequestParams = {}) =>
+    this.request<AdminStaffRolesData, any>({
+      path: `/api/v1/admins/staff/roles`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Head counts for the team page: members, suspended, without MFA, by role, and open invitations.
+   *
+   * @tags admins/staff
+   * @name AdminStaffSummary
+   * @request GET:/api/v1/admins/staff/summary
+   * @secure
+   * @response `200` `AdminStaffSummaryData`
+   */
+  adminStaffSummary = (params: RequestParams = {}) =>
+    this.request<AdminStaffSummaryData, any>({
+      path: `/api/v1/admins/staff/summary`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/staff
+   * @name AdminListStaff
+   * @request GET:/api/v1/admins/staff
+   * @secure
+   * @response `200` `AdminListStaffData`
+   */
+  adminListStaff = (query: AdminListStaffParams, params: RequestParams = {}) =>
+    this.request<AdminListStaffData, any>({
+      path: `/api/v1/admins/staff`,
+      method: "GET",
+      query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/staff
+   * @name AdminGetStaffMember
+   * @request GET:/api/v1/admins/staff/{userId}
+   * @secure
+   * @response `200` `AdminGetStaffMemberData`
+   */
+  adminGetStaffMember = (userId: string, params: RequestParams = {}) =>
+    this.request<AdminGetStaffMemberData, any>({
+      path: `/api/v1/admins/staff/${userId}`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Takes every staff role away and signs them out. Their Pickriders account stays.
+   *
+   * @tags admins/staff
+   * @name AdminRemoveStaff
+   * @request DELETE:/api/v1/admins/staff/{userId}
+   * @secure
+   * @response `204` `AdminRemoveStaffData`
+   */
+  adminRemoveStaff = (userId: string, params: RequestParams = {}) =>
+    this.request<AdminRemoveStaffData, any>({
+      path: `/api/v1/admins/staff/${userId}`,
+      method: "DELETE",
+      secure: true,
+      ...params,
+    });
+  /**
+   * @description What they changed, and what was changed about them, newest first.
+   *
+   * @tags admins/staff
+   * @name AdminStaffActivity
+   * @request GET:/api/v1/admins/staff/{userId}/activity
+   * @secure
+   * @response `200` `AdminStaffActivityData`
+   */
+  adminStaffActivity = (userId: string, params: RequestParams = {}) =>
+    this.request<AdminStaffActivityData, any>({
+      path: `/api/v1/admins/staff/${userId}/activity`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Replaces their staff roles (at least one). USER and any non-staff roles stay.
+   *
+   * @tags admins/staff
+   * @name AdminUpdateStaffRoles
+   * @request PATCH:/api/v1/admins/staff/{userId}/roles
+   * @secure
+   * @response `200` `AdminUpdateStaffRolesData`
+   */
+  adminUpdateStaffRoles = (userId: string, data: UpdateStaffRolesRequestDto, params: RequestParams = {}) =>
+    this.request<AdminUpdateStaffRolesData, any>({
+      path: `/api/v1/admins/staff/${userId}/roles`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Suspends (and signs out) or reactivates a team member.
+   *
+   * @tags admins/staff
+   * @name AdminUpdateStaffStatus
+   * @request PATCH:/api/v1/admins/staff/{userId}/status
+   * @secure
+   * @response `200` `AdminUpdateStaffStatusData`
+   */
+  adminUpdateStaffStatus = (userId: string, data: UpdateStaffStatusRequestDto, params: RequestParams = {}) =>
+    this.request<AdminUpdateStaffStatusData, any>({
+      path: `/api/v1/admins/staff/${userId}/status`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Ends every admin console session they have open.
+   *
+   * @tags admins/staff
+   * @name AdminSignOutStaff
+   * @request POST:/api/v1/admins/staff/{userId}/sign-out
+   * @secure
+   * @response `200` `AdminSignOutStaffData`
+   */
+  adminSignOutStaff = (userId: string, params: RequestParams = {}) =>
+    this.request<AdminSignOutStaffData, any>({
+      path: `/api/v1/admins/staff/${userId}/sign-out`,
+      method: "POST",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Clears their authenticator and signs them out; they set up a new one when they next sign in.
+   *
+   * @tags admins/staff
+   * @name AdminResetStaffMfa
+   * @request POST:/api/v1/admins/staff/{userId}/reset-mfa
+   * @secure
+   * @response `200` `AdminResetStaffMfaData`
+   */
+  adminResetStaffMfa = (userId: string, params: RequestParams = {}) =>
+    this.request<AdminResetStaffMfaData, any>({
+      path: `/api/v1/admins/staff/${userId}/reset-mfa`,
+      method: "POST",
+      secure: true,
       format: "json",
       ...params,
     });

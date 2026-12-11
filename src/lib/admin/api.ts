@@ -596,6 +596,68 @@ export const security = {
   unlock: (email: string) => apiService.adminUnlockLogin({ email }),
 };
 
+// ── Team (admins/staff, admins/staff-invitations, staff-invitations) ──────────
+
+/**
+ * The admin console team: members and their access, and invitations. Reads are open to the team
+ * page (PlatformGrowthRoles); changes to the admin tier. Changing roles and removing someone are
+ * step-up protected (428 then X-MFA-Code, handled by the StepUpDialog); resetting an authenticator
+ * is for super admins.
+ */
+export type {
+  StaffActivityDto as StaffActivity,
+  StaffInvitationDto as StaffInvitation,
+  StaffInvitationPreviewDto as StaffInvitationPreview,
+  StaffInvitationSkippedDto as StaffInvitationSkipped,
+  StaffMemberDetailDto as StaffMemberDetail,
+  StaffMemberDto as StaffMember,
+  StaffRoleDto as StaffRole,
+  StaffRolesResponseDto as StaffRoles,
+  StaffSummaryDto as StaffSummary,
+} from "@/services";
+export type StaffInvitationFilter = NonNullable<import("@/services").AdminListStaffInvitationsParams["status"]>;
+export type AcceptStaffInvitationInput = Omit<import("@/services").AcceptStaffInvitationRequestDto, "token">;
+
+type StaffRoleList = readonly string[];
+const staffRoles = (roles: StaffRoleList) => [...roles] as import("@/services").StaffRoles[];
+
+export const staff = {
+  roles: () => apiService.adminStaffRoles(),
+  summary: () => apiService.adminStaffSummary(),
+  list: (query: Query) => page<import("@/services").StaffMemberDto>(apiService.adminListStaff(params(query))),
+  get: (userId: string) => apiService.adminGetStaffMember(userId),
+  activity: (userId: string) => apiService.adminStaffActivity(userId),
+  updateRoles: (userId: string, roles: StaffRoleList) =>
+    apiService.adminUpdateStaffRoles(userId, { roles: staffRoles(roles) }),
+  setStatus: (userId: string, status: "ACTIVE" | "SUSPENDED") =>
+    apiService.adminUpdateStaffStatus(userId, {
+      status: status as import("@/services").UpdateStaffStatusRequestDto["status"],
+    }),
+  signOut: (userId: string) => apiService.adminSignOutStaff(userId),
+  resetMfa: (userId: string) => apiService.adminResetStaffMfa(userId),
+  remove: (userId: string) => apiService.adminRemoveStaff(userId),
+};
+
+export const staffInvitations = {
+  list: (query: { status?: StaffInvitationFilter; search?: string } = {}) =>
+    apiService.adminListStaffInvitations(params(query)),
+  /** Every address gets the same roles; ones that can't be invited come back in `skipped`. */
+  create: (body: { emails: string[]; roles: StaffRoleList; message?: string }) =>
+    apiService.adminCreateStaffInvitations({ ...body, roles: staffRoles(body.roles) }),
+  update: (invitationId: string, body: { roles?: StaffRoleList; message?: string }) =>
+    apiService.adminUpdateStaffInvitation(invitationId, {
+      ...body,
+      roles: body.roles ? staffRoles(body.roles) : undefined,
+    }),
+  resend: (invitationId: string) => apiService.adminResendStaffInvitation(invitationId),
+  revoke: (invitationId: string) => apiService.adminRevokeStaffInvitation(invitationId),
+  /** The invite page (no session): the token from the emailed link. */
+  preview: (token: string) => apiService.previewStaffInvitation({ token }),
+  accept: (token: string, body: AcceptStaffInvitationInput = {}) =>
+    apiService.acceptStaffInvitation({ ...body, token }),
+  decline: (token: string, reason?: string) => apiService.declineStaffInvitation({ token, reason }),
+};
+
 // ── Me ────────────────────────────────────────────────────────────────────────
 
 export const me = {

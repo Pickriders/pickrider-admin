@@ -3256,6 +3256,8 @@ export interface Order {
   callbackUrl?: string;
   dispatchState?: object;
   /** @format date-time */
+  lastRefundAt?: string;
+  /** @format date-time */
   tripPaidAt?: string;
   tripPayRiderId?: string;
   tripPayAmount?: number;
@@ -3323,6 +3325,38 @@ export interface SubmitDriversLicenseRequestDto {
   licenseNumber: string;
   licenseDocument?: string;
   businessId?: string;
+}
+
+export enum AdminCreatableRoles {
+  USER = "USER",
+  PLATFORM_RIDER = "PLATFORM_RIDER",
+  DEVELOPER = "DEVELOPER",
+  ADMIN = "ADMIN",
+  PLATFORM_ADMIN = "PLATFORM_ADMIN",
+  SUPER_ADMIN = "SUPER_ADMIN",
+  PLATFORM_FINANCE = "PLATFORM_FINANCE",
+  PLATFORM_MANAGER = "PLATFORM_MANAGER",
+  PLATFORM_OPERATION = "PLATFORM_OPERATION",
+}
+
+export interface AdminCreateUserRequestDto {
+  /** @minLength 3 */
+  firstname: string;
+  /** @minLength 3 */
+  lastname: string;
+  email: string;
+  phone: string;
+  /** @minLength 3 */
+  password: string;
+  country: CountryDto;
+  photo?: string;
+  businessId?: string;
+  gender?: Gender;
+  referralCode?: string;
+  /** @default false */
+  isVendor?: boolean;
+  businessName?: string;
+  role: AdminCreatableRoles;
 }
 
 export interface ListUserResponseDto {
@@ -3614,6 +3648,38 @@ export interface WalletCreateRequestDto {
   countryCode: string;
   entityId: string;
   entityType: EntityType;
+}
+
+export interface CreditPlatformWalletRequestDto {
+  /**
+   * Amount to credit, in kobo. A positive whole number.
+   * @min 1
+   * @example 25000
+   */
+  amount: number;
+  /** @example "NGN" */
+  currency: "NGN";
+  /**
+   * Idempotency reference for the credit. Letters, digits and . _ : = - only. Generated when absent.
+   * @maxLength 128
+   * @pattern /^[A-Za-z0-9._:=-]+$/
+   * @example "PSK_abc123-platform"
+   */
+  reference?: string;
+  /**
+   * Flat context stored on the transaction: at most 12 keys, primitive values only.
+   * @example {"source":"storefront","orderId":"665f1c2b9a1e4b0012345678","orderNumber":"SF-1042"}
+   */
+  metadata?: Record<string, string | number | boolean>;
+}
+
+export interface CreditPlatformWalletResponseDto {
+  /** @example true */
+  success: boolean;
+  /** Platform wallet balance after the credit, in kobo */
+  balance: number;
+  /** The credit transaction id */
+  transactionId: string;
 }
 
 export enum CouponLifecycle {
@@ -4083,7 +4149,10 @@ export interface BroadcastFiltersDto {
   onlineOnly?: boolean;
   /** Riders only: restrict to riders with an approved licence */
   licenceApprovedOnly?: boolean;
-  /** Country code, e.g. NG */
+  /**
+   * Country code, e.g. NG
+   * @maxLength 3
+   */
   country?: string;
 }
 
@@ -4560,6 +4629,8 @@ export interface OrderListItemResponseDto {
   vendorCommissionRate?: number;
   callbackUrl?: string;
   dispatchState?: object;
+  /** @format date-time */
+  lastRefundAt?: string;
   /** @format date-time */
   tripPaidAt?: string;
   tripPayRiderId?: string;
@@ -5219,6 +5290,8 @@ export interface ForceAssignRiderResponseDto {
   callbackUrl?: string;
   dispatchState?: object;
   /** @format date-time */
+  lastRefundAt?: string;
+  /** @format date-time */
   tripPaidAt?: string;
   tripPayRiderId?: string;
   tripPayAmount?: number;
@@ -5617,6 +5690,8 @@ export interface QueuedOrderResponseDto {
   vendorCommissionRate?: number;
   callbackUrl?: string;
   dispatchState?: object;
+  /** @format date-time */
+  lastRefundAt?: string;
   /** @format date-time */
   tripPaidAt?: string;
   tripPayRiderId?: string;
@@ -7279,6 +7354,27 @@ export interface WebOrderTrackResponseDto {
   dropoff: string | null;
 }
 
+export interface PayWebOrderRequestDto {
+  /**
+   * Where the receipt goes
+   * @maxLength 254
+   * @example "ada@example.com"
+   */
+  email: string;
+  /**
+   * The web app origin to return to after paying. Only Pickriders web origins are honoured; anything else returns to pickriders.com.
+   * @maxLength 200
+   * @example "https://pickriders.com"
+   */
+  origin?: string;
+  /**
+   * Path on that origin to return to; defaults to the track page
+   * @maxLength 200
+   * @example "/pay/abc"
+   */
+  returnPath?: string;
+}
+
 export interface SupportUnreadResponseDto {
   /**
    * Unread support messages for the caller
@@ -8507,6 +8603,7 @@ export interface DeveloperSessionResponseDto {
 export interface DeveloperLoginRequestDto {
   /**
    * Email, or leave out and send `phone`.
+   * @maxLength 254
    * @example "ada@acme.com"
    */
   email?: string;
@@ -9868,6 +9965,453 @@ export interface IncidentUpdateRequestDto {
   impact?: "minor" | "major" | "critical";
 }
 
+export interface StaffInvitationPersonDto {
+  id: string;
+  name: string;
+}
+
+export interface StaffInvitationDto {
+  id: string;
+  email: string;
+  /** Staff roles, most senior first. */
+  roles: (
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER"
+  )[];
+  message?: string;
+  status: "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED";
+  /** A PENDING invitation past expiresAt. Resend it to send a fresh link. */
+  expired: boolean;
+  /** The address already has a Pickriders account (it gains the roles on accepting). */
+  accountExists: boolean;
+  /** The existing account's name, when there is one. */
+  accountName?: string;
+  /** @format date-time */
+  expiresAt: string;
+  invitedBy: StaffInvitationPersonDto;
+  /** Who withdrew it. */
+  revokedBy?: StaffInvitationPersonDto;
+  /** The account that accepted it. */
+  acceptedBy?: string;
+  /**
+   * When it was accepted, declined or withdrawn.
+   * @format date-time
+   */
+  closedAt?: string;
+  declineReason?: string;
+  /** @format date-time */
+  lastSentAt: string;
+  sendCount: number;
+  /** @format date-time */
+  createdAt: string;
+}
+
+/** The member's staff roles from now on (at least one). Their other roles, USER included, stay. */
+export enum StaffRoles {
+  ADMIN = "ADMIN",
+  PLATFORM_ADMIN = "PLATFORM_ADMIN",
+  SUPER_ADMIN = "SUPER_ADMIN",
+  PLATFORM_FINANCE = "PLATFORM_FINANCE",
+  PLATFORM_MANAGER = "PLATFORM_MANAGER",
+  PLATFORM_OPERATION = "PLATFORM_OPERATION",
+}
+
+export interface CreateStaffInvitationRequestDto {
+  /**
+   * Up to 20 addresses. Existing Pickriders accounts join with their account.
+   * @example ["bola@pickriders.com","chidi@gmail.com"]
+   */
+  emails: string[];
+  roles: StaffRoles[];
+  /** A note shown in the email and on the invite page. */
+  message?: string;
+}
+
+export interface StaffInvitationSkippedDto {
+  email: string;
+  reason: "ALREADY_STAFF" | "INVITATION_PENDING" | "ACCOUNT_SUSPENDED" | "INVALID_EMAIL";
+  message: string;
+  /** The open invitation to resend, for INVITATION_PENDING. */
+  invitationId?: string;
+  /** The team member to open, for ALREADY_STAFF. */
+  userId?: string;
+}
+
+export interface CreateStaffInvitationsResponseDto {
+  invited: StaffInvitationDto[];
+  skipped: StaffInvitationSkippedDto[];
+}
+
+export interface UpdateStaffInvitationRequestDto {
+  roles?: StaffRoles[];
+  /** An empty string removes the note. */
+  message?: string;
+}
+
+export interface StaffInvitationTokenRequestDto {
+  /**
+   * @minLength 20
+   * @maxLength 200
+   */
+  token: string;
+}
+
+export interface StaffRoleSummaryDto {
+  role:
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER";
+  /** As staff read it, e.g. "Operations". */
+  name: string;
+  /** Completes "you'll be able to …". */
+  summary: string;
+  capabilities: string[];
+}
+
+export interface StaffInvitationPreviewDto {
+  /** The invited address. */
+  email: string;
+  roles: StaffRoleSummaryDto[];
+  /** e.g. "Operations and Finance". */
+  roleNames: string;
+  invitedByName: string;
+  message?: string;
+  /** @format date-time */
+  expiresAt: string;
+  /** The address has a Pickriders account: accepting is one click. */
+  accountExists: boolean;
+  /** The existing account's first name, to greet them. */
+  firstname?: string;
+  /** The existing account has no password yet (signed up with Google): set one to accept. */
+  needsPassword: boolean;
+}
+
+export interface AcceptStaffInvitationRequestDto {
+  /**
+   * @minLength 20
+   * @maxLength 200
+   */
+  token: string;
+  /**
+   * New accounts, and existing accounts without a password: at least 8 characters.
+   * @maxLength 128
+   */
+  password?: string;
+  /**
+   * New accounts only.
+   * @minLength 2
+   * @maxLength 50
+   */
+  firstname?: string;
+  /**
+   * New accounts only.
+   * @minLength 2
+   * @maxLength 50
+   */
+  lastname?: string;
+  /**
+   * New accounts only, optional, e.g. 08031234567 or +2348031234567.
+   * @maxLength 20
+   */
+  phone?: string;
+}
+
+export interface AcceptStaffInvitationResponseDto {
+  /** Sign in to the admin console with this email. */
+  email: string;
+  /** True when a new account was created; false when an existing one gained the roles. */
+  accountCreated: boolean;
+  roles: (
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER"
+  )[];
+}
+
+export interface DeclineStaffInvitationRequestDto {
+  /**
+   * @minLength 20
+   * @maxLength 200
+   */
+  token: string;
+  /**
+   * Why, if they want to say. Shown to the team.
+   * @maxLength 300
+   */
+  reason?: string;
+}
+
+export interface StaffRoleDto {
+  role:
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER";
+  /** As staff read it, e.g. "Operations". */
+  name: string;
+  /** Completes "they'll be able to …". */
+  summary: string;
+  capabilities: string[];
+  /** The signed-in admin may give (or take away) this role. */
+  grantable: boolean;
+}
+
+export interface StaffRolesResponseDto {
+  /** Most senior first. */
+  roles: StaffRoleDto[];
+  /** Every staff account also holds this; the API adds it. */
+  baseRole:
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER";
+  /** The signed-in admin may invite people and change the team. */
+  canManage: boolean;
+  /** The signed-in admin is a super admin (resets authenticators, manages owners). */
+  isOwner: boolean;
+}
+
+export interface StaffRoleCountDto {
+  role:
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER";
+  count: number;
+}
+
+export interface StaffSummaryDto {
+  /** Everyone holding a staff role. */
+  members: number;
+  active: number;
+  /** Suspended, banned or inactive. */
+  suspended: number;
+  /** Active members with no authenticator set up yet. */
+  withoutMfa: number;
+  /** Most senior first, every staff role listed. */
+  byRole: StaffRoleCountDto[];
+  /** Open invitations not yet expired. */
+  pendingInvitations: number;
+  /** Open invitations past their expiry (resend them). */
+  expiredInvitations: number;
+}
+
+export interface StaffMemberDto {
+  id: string;
+  firstname: string;
+  lastname: string;
+  email: string;
+  phone?: string;
+  photo?: string;
+  /** Staff roles, most senior first. */
+  roles: (
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER"
+  )[];
+  /** ACTIVE, SUSPENDED, INACTIVE or BANNED. */
+  status: string;
+  mfaEnabled: boolean;
+  /** Admin console sessions open now. */
+  activeSessions: number;
+  /** @format date-time */
+  lastLoginDate?: string;
+  /** @format date-time */
+  createdAt: string;
+}
+
+export interface StaffMembersPageDto {
+  results: StaffMemberDto[];
+  totalRecords: number;
+  totalPages: number;
+  currentPage: number;
+  perPageLimit: number;
+  nextPage: number | null;
+  previousPage: number | null;
+}
+
+export interface StaffSessionDto {
+  id: string;
+  /** The browser, as its user agent reads. */
+  device?: string;
+  ip?: string;
+  /** @format date-time */
+  lastSeenAt: string;
+  /** @format date-time */
+  createdAt: string;
+}
+
+export interface StaffPersonDto {
+  id: string;
+  name: string;
+}
+
+export interface StaffJoinedDto {
+  invitedBy: StaffPersonDto;
+  /** @format date-time */
+  invitedAt: string;
+  /** @format date-time */
+  joinedAt: string;
+}
+
+export interface StaffMemberDetailDto {
+  id: string;
+  firstname: string;
+  lastname: string;
+  email: string;
+  phone?: string;
+  photo?: string;
+  /** Staff roles, most senior first. */
+  roles: (
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER"
+  )[];
+  /** ACTIVE, SUSPENDED, INACTIVE or BANNED. */
+  status: string;
+  mfaEnabled: boolean;
+  /** Admin console sessions open now. */
+  activeSessions: number;
+  /** @format date-time */
+  lastLoginDate?: string;
+  /** @format date-time */
+  createdAt: string;
+  /** Every role on the account, staff or not. */
+  allRoles: (
+    | "USER"
+    | "ADMIN"
+    | "SUPER_ADMIN"
+    | "PLATFORM_ADMIN"
+    | "PLATFORM_RIDER"
+    | "PLATFORM_OPERATION"
+    | "PLATFORM_FINANCE"
+    | "PLATFORM_BUSINESS"
+    | "PLATFORM_MANAGER"
+    | "DEVELOPER"
+    | "BUSINESS_ADMIN"
+    | "BUSINESS_USER"
+    | "BUSINESS_RIDER"
+  )[];
+  /** @format date-time */
+  mfaEnabledAt?: string;
+  sessions: StaffSessionDto[];
+  /** Set when they joined through an invitation. */
+  joined?: StaffJoinedDto;
+  /** This is the signed-in admin. */
+  isSelf: boolean;
+}
+
+export interface StaffActivityDto {
+  id: string;
+  /** What happened, as recorded. */
+  action: string;
+  /** A security event key, e.g. staff.roles_changed. */
+  event?: string;
+  /** BY: the member did it. TO: someone did it to the member. */
+  direction: "BY" | "TO";
+  /** Who did it, for TO rows. */
+  actor?: StaffPersonDto;
+  requestMethod?: string;
+  requestUrl?: string;
+  target?: object;
+  before?: object;
+  after?: object;
+  successful: boolean;
+  /** @format date-time */
+  createdAt: string;
+}
+
+export interface UpdateStaffRolesRequestDto {
+  roles: StaffRoles[];
+}
+
+export interface UpdateStaffStatusRequestDto {
+  status: "ACTIVE" | "SUSPENDED";
+}
+
+export interface StaffSignOutResponseDto {
+  /** How many sessions were ended. */
+  revoked: number;
+}
+
 export type GetHeartbeatData = any;
 
 export type GetDeliveryPricingData = object;
@@ -10587,7 +11131,7 @@ export type AdminUpdateSettlementAccountData = Wallet;
 
 export type CreateWalletData = Wallet;
 
-export type CreditPlatformWalletData = any;
+export type CreditPlatformWalletData = CreditPlatformWalletResponseDto;
 
 export type GetPlatformWalletData = Wallet;
 
@@ -11067,6 +11611,12 @@ export type VerifyOrderPaymentData = Order;
 export type GetOrderPaymentInfoData = any;
 
 export interface ConfirmExternalPaymentByReferenceParams {
+  /**
+   * The Paystack transaction reference
+   * @maxLength 100
+   * @pattern /^[A-Za-z0-9._=-]{1,100}$/
+   * @example "PR_1720000000000_ab12cd"
+   */
   reference: string;
 }
 
@@ -12240,3 +12790,74 @@ export type AdminListDeveloperIncidentsData = AdminIncidentListDto;
 export type AdminCreateDeveloperIncidentData = AdminIncidentDto;
 
 export type AdminUpdateDeveloperIncidentData = AdminIncidentDto;
+
+export interface AdminListStaffInvitationsParams {
+  status?: "OPEN" | "EXPIRED" | "ACCEPTED" | "DECLINED" | "REVOKED" | "ALL";
+  /**
+   * Part of the invited address.
+   * @maxLength 100
+   */
+  search?: string;
+}
+
+export type AdminListStaffInvitationsData = StaffInvitationDto[];
+
+export type AdminCreateStaffInvitationsData = CreateStaffInvitationsResponseDto;
+
+export type AdminUpdateStaffInvitationData = StaffInvitationDto;
+
+export type AdminRevokeStaffInvitationData = StaffInvitationDto;
+
+export type AdminResendStaffInvitationData = StaffInvitationDto;
+
+export type PreviewStaffInvitationData = StaffInvitationPreviewDto;
+
+export type AcceptStaffInvitationData = AcceptStaffInvitationResponseDto;
+
+export type DeclineStaffInvitationData = any;
+
+export type AdminStaffRolesData = StaffRolesResponseDto;
+
+export type AdminStaffSummaryData = StaffSummaryDto;
+
+export interface AdminListStaffParams {
+  /**
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  limit?: number;
+  /**
+   * Name, email or phone
+   * @maxLength 100
+   */
+  search?: string;
+  /** The member's staff roles from now on (at least one). Their other roles, USER included, stay. */
+  role?: StaffRoles;
+  /** ACTIVE, SUSPENDED, INACTIVE or BANNED. */
+  status?: string;
+  mfa?: "ENABLED" | "DISABLED";
+  sortBy?: "createdAt" | "lastLoginDate" | "firstname";
+  order?: "ASC" | "DESC";
+}
+
+export type AdminListStaffData = StaffMembersPageDto;
+
+export type AdminGetStaffMemberData = StaffMemberDetailDto;
+
+export type AdminRemoveStaffData = any;
+
+export type AdminStaffActivityData = StaffActivityDto[];
+
+export type AdminUpdateStaffRolesData = StaffMemberDto;
+
+export type AdminUpdateStaffStatusData = StaffMemberDto;
+
+export type AdminSignOutStaffData = StaffSignOutResponseDto;
+
+export type AdminResetStaffMfaData = StaffMemberDto;

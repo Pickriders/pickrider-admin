@@ -14,6 +14,8 @@ import {
   AcceptOrRejectOrderOfferData,
   AcceptRejectLocationUpdateRequestDto,
   AcceptRejectOfferRequestDto,
+  AcceptStaffInvitationData,
+  AcceptStaffInvitationRequestDto,
   AchievementsSummaryData,
   AcknowledgeAchievementData,
   AcknowledgeAnnouncementData,
@@ -48,8 +50,10 @@ import {
   AdminConfigData,
   AdminCreateAnnouncementData,
   AdminCreateDeveloperIncidentData,
+  AdminCreateStaffInvitationsData,
   AdminCreateTeamData,
   AdminCreateUserData,
+  AdminCreateUserRequestDto,
   AdminDeleteAnnouncementData,
   AdminDropHandoffRiderData,
   AdminDropHandoffRiderRequestDto,
@@ -70,6 +74,7 @@ import {
   AdminGetRiderInsightsOverviewData,
   AdminGetRiderInsightsProfileData,
   AdminGetRiderRankData,
+  AdminGetStaffMemberData,
   AdminGetTransactionsData,
   AdminGetUserWalletsData,
   AdminGetVehicleData,
@@ -92,6 +97,8 @@ import {
   AdminListOrderMessagesData,
   AdminListRiderReleasesData,
   AdminListSessionsData,
+  AdminListStaffData,
+  AdminListStaffInvitationsData,
   AdminListTeamsData,
   AdminLockoutStatusData,
   AdminLogoutData,
@@ -113,7 +120,10 @@ import {
   AdminRefreshRequestDto,
   AdminRefreshSessionData,
   AdminRejectDeveloperLiveData,
+  AdminRemoveStaffData,
   AdminRemoveUserPhotoData,
+  AdminResendStaffInvitationData,
+  AdminResetStaffMfaData,
   AdminResolveAlertData,
   AdminResolveAlertRequestDto,
   AdminRestoreDeveloperTeamData,
@@ -122,12 +132,17 @@ import {
   AdminRevokeDeveloperKeyData,
   AdminRevokeOtherSessionsData,
   AdminRevokeSessionData,
+  AdminRevokeStaffInvitationData,
   AdminSecurityConfirmData,
   AdminSecurityConfirmRedirectData,
   AdminSendTestAlertEmailData,
   AdminSendTestEmailsData,
   AdminSetEmailTemplateEnabledData,
   AdminSetWithdrawalRestrictionData,
+  AdminSignOutStaffData,
+  AdminStaffActivityData,
+  AdminStaffRolesData,
+  AdminStaffSummaryData,
   AdminStartHandoffData,
   AdminStartHandoffRequestDto,
   AdminStartHandoffSearchData,
@@ -144,6 +159,9 @@ import {
   AdminUpdateMyPhotoData,
   AdminUpdateOrderStatusRequestDto,
   AdminUpdateSettlementAccountData,
+  AdminUpdateStaffInvitationData,
+  AdminUpdateStaffRolesData,
+  AdminUpdateStaffStatusData,
   AdminUpdateUserVehicleData,
   AdminVerifyDriversLicenseData,
   AnalyticsData,
@@ -207,6 +225,7 @@ import {
   CreateOrderPaymentLinkData,
   CreateSingleOrderData,
   CreateSingleOrderDto,
+  CreateStaffInvitationRequestDto,
   CreateTeamData,
   CreateTeamRequestDto,
   CreateTemplateData,
@@ -217,9 +236,12 @@ import {
   CreateWalletData,
   CreateWebOrderDto,
   CreditPlatformWalletData,
+  CreditPlatformWalletRequestDto,
   CustomersData,
   CustomersOverviewData,
   DeactivateCouponData,
+  DeclineStaffInvitationData,
+  DeclineStaffInvitationRequestDto,
   DeleteUserAccountData,
   DeleteUserVehicleData,
   DeleteVehicleData,
@@ -384,8 +406,10 @@ import {
   PayOrderRequestDto,
   PayRiderTripData,
   PayRiderTripRequestDto,
+  PayWebOrderRequestDto,
   PeakHoursData,
   PreviewEmailTemplateRequestDto,
+  PreviewStaffInvitationData,
   ProviderFeeFlow,
   ProviderFeeRowsData,
   ProviderFeesData,
@@ -467,6 +491,8 @@ import {
   SetEmailTemplateEnabledRequestDto,
   SetPinData,
   SetWithdrawalPinDto,
+  StaffInvitationTokenRequestDto,
+  StaffRoles,
   StartOrderData,
   StartOrderLocationData,
   SubmitDriversLicenseData,
@@ -532,6 +558,9 @@ import {
   UpdateSettlementAccountData,
   UpdateSettlementAccountRequestDto,
   UpdateSettlementData,
+  UpdateStaffInvitationRequestDto,
+  UpdateStaffRolesRequestDto,
+  UpdateStaffStatusRequestDto,
   UpdateStateDto,
   UpdateStatusData,
   UpdateUserAddressesData,
@@ -2814,7 +2843,7 @@ export namespace Api {
   export namespace AdminCreateUser {
     export type RequestParams = {};
     export type RequestQuery = {};
-    export type RequestBody = CreateUserRequestDto;
+    export type RequestBody = AdminCreateUserRequestDto;
     export type RequestHeaders = {};
     export type ResponseBody = AdminCreateUserData;
   }
@@ -3281,9 +3310,10 @@ export namespace Api {
   }
 
   /**
-   * No description
+   * @description Storefront service only: credits the Pickriders platform wallet with a settled storefront order's commission. Needs the storefront's service login AND the shared dispatch secret, so no ordinary signed-in user can move platform money.
    * @tags wallets
    * @name CreditPlatformWallet
+   * @summary Storefront service only: credit the platform wallet with a commission, in kobo
    * @request POST:/api/v1/wallets/credit-platform
    * @secure
    * @response `201` `CreditPlatformWalletData`
@@ -3291,8 +3321,11 @@ export namespace Api {
   export namespace CreditPlatformWallet {
     export type RequestParams = {};
     export type RequestQuery = {};
-    export type RequestBody = never;
-    export type RequestHeaders = {};
+    export type RequestBody = CreditPlatformWalletRequestDto;
+    export type RequestHeaders = {
+      /** The shared dispatch secret */
+      "x-dispatch-secret": string;
+    };
     export type ResponseBody = CreditPlatformWalletData;
   }
 
@@ -5473,6 +5506,12 @@ export namespace Api {
   export namespace ConfirmExternalPaymentByReference {
     export type RequestParams = {};
     export type RequestQuery = {
+      /**
+       * The Paystack transaction reference
+       * @maxLength 100
+       * @pattern /^[A-Za-z0-9._=-]{1,100}$/
+       * @example "PR_1720000000000_ab12cd"
+       */
       reference: string;
     };
     export type RequestBody = never;
@@ -7980,7 +8019,7 @@ export namespace Api {
       token: string;
     };
     export type RequestQuery = {};
-    export type RequestBody = never;
+    export type RequestBody = PayWebOrderRequestDto;
     export type RequestHeaders = {};
     export type ResponseBody = PayData;
   }
@@ -8506,5 +8545,342 @@ export namespace Api {
     export type RequestBody = IncidentUpdateRequestDto;
     export type RequestHeaders = {};
     export type ResponseBody = AdminUpdateDeveloperIncidentData;
+  }
+
+  /**
+   * @description Newest first. Open ones by default, expired included (resend those).
+   * @tags admins/staff-invitations
+   * @name AdminListStaffInvitations
+   * @request GET:/api/v1/admins/staff-invitations
+   * @secure
+   * @response `200` `AdminListStaffInvitationsData`
+   */
+  export namespace AdminListStaffInvitations {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      status?: "OPEN" | "EXPIRED" | "ACCEPTED" | "DECLINED" | "REVOKED" | "ALL";
+      /**
+       * Part of the invited address.
+       * @maxLength 100
+       */
+      search?: string;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminListStaffInvitationsData;
+  }
+
+  /**
+   * @description Emails each address a link valid for 7 days. Addresses that can't be invited come back in `skipped`.
+   * @tags admins/staff-invitations
+   * @name AdminCreateStaffInvitations
+   * @request POST:/api/v1/admins/staff-invitations
+   * @secure
+   * @response `200` `AdminCreateStaffInvitationsData`
+   * @response `201` `CreateStaffInvitationsResponseDto`
+   */
+  export namespace AdminCreateStaffInvitations {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = CreateStaffInvitationRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminCreateStaffInvitationsData;
+  }
+
+  /**
+   * @description Changes an open invitation's roles or note; its link keeps working.
+   * @tags admins/staff-invitations
+   * @name AdminUpdateStaffInvitation
+   * @request PATCH:/api/v1/admins/staff-invitations/{invitationId}
+   * @secure
+   * @response `200` `AdminUpdateStaffInvitationData`
+   */
+  export namespace AdminUpdateStaffInvitation {
+    export type RequestParams = {
+      invitationId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = UpdateStaffInvitationRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminUpdateStaffInvitationData;
+  }
+
+  /**
+   * @description Withdraws an open invitation; its link stops working.
+   * @tags admins/staff-invitations
+   * @name AdminRevokeStaffInvitation
+   * @request DELETE:/api/v1/admins/staff-invitations/{invitationId}
+   * @secure
+   * @response `200` `AdminRevokeStaffInvitationData`
+   */
+  export namespace AdminRevokeStaffInvitation {
+    export type RequestParams = {
+      invitationId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminRevokeStaffInvitationData;
+  }
+
+  /**
+   * @description A fresh link and another 7 days; the previous link stops working. At most once a minute.
+   * @tags admins/staff-invitations
+   * @name AdminResendStaffInvitation
+   * @request POST:/api/v1/admins/staff-invitations/{invitationId}/resend
+   * @secure
+   * @response `200` `AdminResendStaffInvitationData`
+   */
+  export namespace AdminResendStaffInvitation {
+    export type RequestParams = {
+      invitationId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminResendStaffInvitationData;
+  }
+
+  /**
+   * @description Roles, inviter, and what accepting needs. 404 unknown, 410 accepted, declined, withdrawn or expired.
+   * @tags staff-invitations
+   * @name PreviewStaffInvitation
+   * @request POST:/api/v1/staff-invitations/preview
+   * @response `200` `PreviewStaffInvitationData`
+   */
+  export namespace PreviewStaffInvitation {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = StaffInvitationTokenRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = PreviewStaffInvitationData;
+  }
+
+  /**
+   * @description An existing account just accepts; a new person sends their name and a password.
+   * @tags staff-invitations
+   * @name AcceptStaffInvitation
+   * @request POST:/api/v1/staff-invitations/accept
+   * @response `200` `AcceptStaffInvitationData`
+   */
+  export namespace AcceptStaffInvitation {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = AcceptStaffInvitationRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AcceptStaffInvitationData;
+  }
+
+  /**
+   * @description No account needed: the link itself is the proof. A reason is optional.
+   * @tags staff-invitations
+   * @name DeclineStaffInvitation
+   * @request POST:/api/v1/staff-invitations/decline
+   * @response `204` `DeclineStaffInvitationData`
+   */
+  export namespace DeclineStaffInvitation {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = DeclineStaffInvitationRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = DeclineStaffInvitationData;
+  }
+
+  /**
+   * @description The staff roles and what each opens up, with what the signed-in admin may grant.
+   * @tags admins/staff
+   * @name AdminStaffRoles
+   * @request GET:/api/v1/admins/staff/roles
+   * @secure
+   * @response `200` `AdminStaffRolesData`
+   */
+  export namespace AdminStaffRoles {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminStaffRolesData;
+  }
+
+  /**
+   * @description Head counts for the team page: members, suspended, without MFA, by role, and open invitations.
+   * @tags admins/staff
+   * @name AdminStaffSummary
+   * @request GET:/api/v1/admins/staff/summary
+   * @secure
+   * @response `200` `AdminStaffSummaryData`
+   */
+  export namespace AdminStaffSummary {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminStaffSummaryData;
+  }
+
+  /**
+   * No description
+   * @tags admins/staff
+   * @name AdminListStaff
+   * @request GET:/api/v1/admins/staff
+   * @secure
+   * @response `200` `AdminListStaffData`
+   */
+  export namespace AdminListStaff {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * @min 1
+       * @default 1
+       */
+      page?: number;
+      /**
+       * @min 1
+       * @max 100
+       * @default 20
+       */
+      limit?: number;
+      /**
+       * Name, email or phone
+       * @maxLength 100
+       */
+      search?: string;
+      /** The member's staff roles from now on (at least one). Their other roles, USER included, stay. */
+      role?: StaffRoles;
+      /** ACTIVE, SUSPENDED, INACTIVE or BANNED. */
+      status?: string;
+      mfa?: "ENABLED" | "DISABLED";
+      sortBy?: "createdAt" | "lastLoginDate" | "firstname";
+      order?: "ASC" | "DESC";
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminListStaffData;
+  }
+
+  /**
+   * No description
+   * @tags admins/staff
+   * @name AdminGetStaffMember
+   * @request GET:/api/v1/admins/staff/{userId}
+   * @secure
+   * @response `200` `AdminGetStaffMemberData`
+   */
+  export namespace AdminGetStaffMember {
+    export type RequestParams = {
+      userId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminGetStaffMemberData;
+  }
+
+  /**
+   * @description Takes every staff role away and signs them out. Their Pickriders account stays.
+   * @tags admins/staff
+   * @name AdminRemoveStaff
+   * @request DELETE:/api/v1/admins/staff/{userId}
+   * @secure
+   * @response `204` `AdminRemoveStaffData`
+   */
+  export namespace AdminRemoveStaff {
+    export type RequestParams = {
+      userId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminRemoveStaffData;
+  }
+
+  /**
+   * @description What they changed, and what was changed about them, newest first.
+   * @tags admins/staff
+   * @name AdminStaffActivity
+   * @request GET:/api/v1/admins/staff/{userId}/activity
+   * @secure
+   * @response `200` `AdminStaffActivityData`
+   */
+  export namespace AdminStaffActivity {
+    export type RequestParams = {
+      userId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminStaffActivityData;
+  }
+
+  /**
+   * @description Replaces their staff roles (at least one). USER and any non-staff roles stay.
+   * @tags admins/staff
+   * @name AdminUpdateStaffRoles
+   * @request PATCH:/api/v1/admins/staff/{userId}/roles
+   * @secure
+   * @response `200` `AdminUpdateStaffRolesData`
+   */
+  export namespace AdminUpdateStaffRoles {
+    export type RequestParams = {
+      userId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = UpdateStaffRolesRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminUpdateStaffRolesData;
+  }
+
+  /**
+   * @description Suspends (and signs out) or reactivates a team member.
+   * @tags admins/staff
+   * @name AdminUpdateStaffStatus
+   * @request PATCH:/api/v1/admins/staff/{userId}/status
+   * @secure
+   * @response `200` `AdminUpdateStaffStatusData`
+   */
+  export namespace AdminUpdateStaffStatus {
+    export type RequestParams = {
+      userId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = UpdateStaffStatusRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminUpdateStaffStatusData;
+  }
+
+  /**
+   * @description Ends every admin console session they have open.
+   * @tags admins/staff
+   * @name AdminSignOutStaff
+   * @request POST:/api/v1/admins/staff/{userId}/sign-out
+   * @secure
+   * @response `200` `AdminSignOutStaffData`
+   */
+  export namespace AdminSignOutStaff {
+    export type RequestParams = {
+      userId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminSignOutStaffData;
+  }
+
+  /**
+   * @description Clears their authenticator and signs them out; they set up a new one when they next sign in.
+   * @tags admins/staff
+   * @name AdminResetStaffMfa
+   * @request POST:/api/v1/admins/staff/{userId}/reset-mfa
+   * @secure
+   * @response `200` `AdminResetStaffMfaData`
+   */
+  export namespace AdminResetStaffMfa {
+    export type RequestParams = {
+      userId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminResetStaffMfaData;
   }
 }

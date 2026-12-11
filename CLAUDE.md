@@ -50,6 +50,8 @@ src/
 │   ├── auth/             login (password -> MFA challenge), password reset (unauthenticated)
 │   ├── security/         confirm (email links: trust device / secure account / revoke session),
 │   │                     setup (MFA setup-only screen for a restricted session); public shell
+│   ├── invite/           where a team invitation email lands: accept (one click for an existing
+│   │                     account, name + password for a new one) or decline; public shell
 │   ├── layout.tsx        root layout
 │   └── globals.css
 ├── services/apiService/  GENERATED swagger client (`apiService`) + hand-written index.ts
@@ -71,6 +73,8 @@ src/
 ├── lib/admin-access.ts   role matrix: SECTION_ACCESS, ACTION_ROLES, can()
 ├── components/kit/       the admin's own primitives — Panel, Button, Badge, DataTable,
 │                         Drawer, ConfirmDialog, StatCard, UserPicker, charts
+├── components/team/      the console team (Settings, Team): invite drawer, member drawer, invitations,
+│                         RolePicker; rules in lib/admin/team.ts mirror backend-api's staff-policy.ts
 ├── components/ui/        shadcn primitives (older screens)
 ├── api/mutations/auth.ts auth flows (OTP, reset) on the generated client
 ├── constant/   hooks/   providers/   styles/   utils/
@@ -79,7 +83,8 @@ src/
 
 **Auth is global, in `src/middleware.ts`** — it reads the access-token cookie and redirects to
 `/auth/login?redirect=<original path>`. Do **not** re-implement auth gating per page. `/security/*`
-(the email confirmation page and the MFA setup-only screen) is reachable with or without a session.
+(the email confirmation page and the MFA setup-only screen) and `/invite` (team invitations) are reachable
+with or without a session.
 
 **Sessions:** the core issues a 15-minute admin access token plus a rotating refresh token.
 `src/services/apiService/index.ts` owns the lifecycle: `X-Device-Id` on every request, a refresh about a
