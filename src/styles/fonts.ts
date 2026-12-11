@@ -1,4 +1,3 @@
-import { Montserrat } from "next/font/google";
 import localFont from "next/font/local";
 
 // Urbanist (the default interface face, matching the storefront) is self-hosted in
@@ -47,9 +46,15 @@ export const faktumTest = localFont({
   variable: "--font-faktum-test",
 });
 
-export const montserrat = Montserrat({
-  weight: ["100", "200", "300", "400", "500", "600"],
-  subsets: ["latin"],
+/**
+ * Montserrat (labels on the older auth and form screens), self-hosted like Urbanist and Karla:
+ * next/font/google fetches from Google at build time, and a change in the URLs Google returns
+ * broke the Vercel build. Latin subset, variable weight (SIL OFL, licence beside the file).
+ */
+export const montserrat = localFont({
+  src: "../../public/assets/fonts/montserrat/montserrat-latin-variable.woff2",
+  weight: "100 900",
+  display: "swap",
   variable: "--font-montserrat",
 });
 
