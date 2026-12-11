@@ -1,129 +1,389 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Building2, ShieldCheck, UserPlus, Users } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import {
+  Building2,
+  ChevronRight,
+  Mail,
+  MailPlus,
+  ShieldAlert,
+  ShieldCheck,
+  UserX,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { useCallback, useMemo } from "react";
 
 import {
   Avatar,
   Badge,
   Button,
+  Chip,
   DataTable,
-  Drawer,
-  Field,
-  Input,
-  KeyValue,
-  Select,
+  Panel,
+  Skeleton,
   cx,
   type ColumnMeta,
   type FilterSpec,
-  type Tone,
 } from "@/components/kit";
-import { StatusDrawer, normalizePhone, phoneLabel } from "@/components/users/user-actions";
-import { asArray, users, type Team, type User } from "@/lib/admin/api";
-import { PLATFORM_STAFF_ROLES } from "@/lib/admin-access";
-import { ago, formatEmail, formatPersonName, fullName, when } from "@/lib/admin/format";
-import { useAction, useCountries, useMe, useTeams, useUser, useUsers } from "@/lib/admin/hooks";
+import { InvitationsPanel } from "@/components/team/invitations-panel";
+import { InviteDrawer } from "@/components/team/invite-drawer";
+import { MemberDrawer } from "@/components/team/member-drawer";
+import { MfaBadge, RoleBadges, StatusBadge } from "@/components/team/team-shared";
+import { phoneLabel } from "@/components/users/user-actions";
+import type { Paged, StaffInvitationFilter, StaffMember, StaffRoles, Team } from "@/lib/admin/api";
+import { ago, fullName, when } from "@/lib/admin/format";
+import { useStaff, useStaffRoles, useStaffSummary, useTeams } from "@/lib/admin/hooks";
 import { errorMessage } from "@/lib/admin/http";
+import { STAFF_ROLE_ORDER, roleLabel } from "@/lib/admin/team";
 import { useTableState } from "@/lib/admin/url-state";
+import { useCan } from "@/lib/admin/use-can";
 
 import { pageFilter } from "./fields";
 import { LockoutsPanel } from "./lockouts";
-import { useCan } from "@/lib/admin/use-can";
-import { ROLE_LABEL } from "@/lib/admin/roles";
 
 /**
- * Team: the platform staff (users holding a staff role), plus the business and
- * developer organisations the core calls "teams". A member opens in a drawer
- * (`?member=<id>`), the add form in another (`?add=1`).
+ * Team: the people who run the console (members and invitations), plus the business and developer
+ * organisations the core calls "teams". Everything lives in the URL: `?view=`, the member drawer
+ * (`?member=<id>`), the invite drawer (`?invite=1`), the invitation filter (`?istatus=`, `?isearch=`)
+ * and the member table's own filters.
  */
-const STAFF = PLATFORM_STAFF_ROLES as readonly string[];
+type View = "members" | "invitations" | "orgs";
+const INVITATION_FILTERS: StaffInvitationFilter[] = ["OPEN", "EXPIRED", "ACCEPTED", "DECLINED", "REVOKED", "ALL"];
 
-const STATUS_TONE: Record<string, Tone> = {
-  ACTIVE: "success",
-  INACTIVE: "neutral",
-  SUSPENDED: "warning",
-  BANNED: "danger",
-};
+export function TeamTab() {
+  const table = useTableState({ limit: 20 });
+  const filters = table.state.filters;
+  const view: View = filters.view === "invitations" ? "invitations" : filters.view === "orgs" ? "orgs" : "members";
+  const roles = useStaffRoles();
+  const summary = useStaffSummary();
+  const { can } = useCan();
+  // The role matrix hides the controls at once; the core's answer (roles.canManage) is the word.
+  const canManage = can("staff.manage") && Boolean(roles.data?.canManage);
+  const istatus = INVITATION_FILTERS.includes(filters.istatus as StaffInvitationFilter)
+    ? (filters.istatus as StaffInvitationFilter)
+    : "OPEN";
 
-/** Non-staff accounts the console can create; staff roles come from PLATFORM_STAFF_ROLES. */
-const CREATABLE_ROLES = ["USER", "PLATFORM_RIDER", "DEVELOPER"] as const;
-/** Staff accounts must use a company mailbox (enforced by the API). */
-const STAFF_EMAIL_DOMAIN = "pickriders.com";
+  const go = useCallback(
+    (patch: Record<string, string | undefined>, resetPage = false) => table.update(patch, { resetPage }),
+    [table],
+  );
+  const setView = (next: View) =>
+    go(
+      {
+        view: next === "members" ? undefined : next,
+        role: undefined,
+        status: undefined,
+        mfa: undefined,
+        istatus: undefined,
+        isearch: undefined,
+      },
+      true,
+    );
+  const openMember = (id: string) => go({ member: id, invite: undefined });
+  const showInvitations = (status?: StaffInvitationFilter) =>
+    go({ view: "invitations", istatus: status && status !== "OPEN" ? status : undefined, isearch: undefined }, true);
 
-const FILTERS: FilterSpec[] = [
-  {
-    key: "status",
-    label: "Status",
-    options: ["ACTIVE", "INACTIVE", "SUSPENDED", "BANNED"].map((value) => ({
-      value,
-      label: ROLE_LABEL[value] ?? value.charAt(0) + value.slice(1).toLowerCase(),
-    })),
-  },
-  { key: "role", label: "Role", options: STAFF.map((value) => ({ value, label: ROLE_LABEL[value] ?? value })) },
-];
+  const pending = summary.data?.pendingInvitations ?? 0;
+  const expired = summary.data?.expiredInvitations ?? 0;
+
+  return (
+    <div className="space-y-4">
+      <TeamOverview
+        loading={summary.isLoading}
+        members={summary.data?.members}
+        active={summary.data?.active}
+        suspended={summary.data?.suspended}
+        withoutMfa={summary.data?.withoutMfa}
+        pending={pending}
+        expired={expired}
+        onMembers={() => setView("members")}
+        onSuspended={() => go({ view: undefined, status: "SUSPENDED", mfa: undefined, role: undefined }, true)}
+        onWithoutMfa={() => go({ view: undefined, mfa: "DISABLED", status: "ACTIVE", role: undefined }, true)}
+        onInvitations={() => showInvitations(pending ? "OPEN" : expired ? "EXPIRED" : "OPEN")}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1 rounded-xl border border-line bg-card p-1" role="tablist">
+          {(
+            [
+              { id: "members", label: "Members", icon: ShieldCheck, count: summary.data?.members },
+              { id: "invitations", label: "Invitations", icon: Mail, count: pending + expired || undefined },
+              { id: "orgs", label: "Business and developer teams", icon: Building2, count: undefined },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={view === item.id}
+              onClick={() => setView(item.id)}
+              className={cx(
+                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
+                view === item.id ? "bg-ink text-card" : "text-ink-muted hover:text-ink",
+              )}
+            >
+              <item.icon size={13} />
+              {item.label}
+              {item.count ? (
+                <span
+                  className={cx(
+                    "rounded-full px-1.5 text-[10px]",
+                    view === item.id ? "bg-card/20 text-card" : "bg-line text-ink-muted",
+                  )}
+                >
+                  {item.count}
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+        {view !== "orgs" && canManage ? (
+          <Button icon={MailPlus} onClick={() => go({ invite: "1" })}>
+            Invite people
+          </Button>
+        ) : null}
+      </div>
+
+      {view === "members" ? (
+        <>
+          <RoleChips
+            roles={roles.data}
+            counts={summary.data?.byRole}
+            active={filters.role}
+            onPick={(role) => go({ role: filters.role === role ? undefined : role }, true)}
+          />
+          <MembersTable roles={roles.data} onOpen={openMember} />
+          <LockoutsPanel />
+        </>
+      ) : view === "invitations" ? (
+        <InvitationsPanel
+          roles={roles.data}
+          status={istatus}
+          search={filters.isearch ?? ""}
+          onStatus={(next) => go({ istatus: next === "OPEN" ? undefined : next })}
+          onSearch={(next) => go({ isearch: next || undefined })}
+          onInvite={() => go({ invite: "1" })}
+          onOpenMember={openMember}
+        />
+      ) : (
+        <TeamsTable />
+      )}
+
+      <MemberDrawer userId={filters.member} roles={roles.data} onClose={() => go({ member: undefined })} />
+      <InviteDrawer
+        open={filters.invite === "1" && canManage}
+        roles={roles.data}
+        onClose={() => go({ invite: undefined })}
+        onOpenMember={(id) => go({ invite: undefined, member: id, view: undefined }, true)}
+        onShowInvitations={() => go({ invite: undefined, view: "invitations", istatus: undefined }, true)}
+      />
+    </div>
+  );
+}
+
+// ── Overview ─────────────────────────────────────────────────────────────────
+
+function TeamOverview(props: {
+  loading: boolean;
+  members?: number;
+  active?: number;
+  suspended?: number;
+  withoutMfa?: number;
+  pending: number;
+  expired: number;
+  onMembers: () => void;
+  onSuspended: () => void;
+  onWithoutMfa: () => void;
+  onInvitations: () => void;
+}) {
+  const tiles: {
+    label: string;
+    value?: number;
+    hint: string;
+    icon: LucideIcon;
+    warn?: boolean;
+    onClick: () => void;
+  }[] = [
+    {
+      label: "Team members",
+      value: props.members,
+      hint: `${props.active ?? 0} active`,
+      icon: Users,
+      onClick: props.onMembers,
+    },
+    {
+      label: "Invitations",
+      value: props.pending,
+      hint: props.expired ? `${props.expired} expired, resend them` : "waiting for an answer",
+      icon: Mail,
+      warn: props.expired > 0,
+      onClick: props.onInvitations,
+    },
+    {
+      label: "Without an authenticator",
+      value: props.withoutMfa,
+      hint: props.withoutMfa ? "asked to set one up at sign-in" : "everyone is protected",
+      icon: ShieldAlert,
+      warn: Boolean(props.withoutMfa),
+      onClick: props.onWithoutMfa,
+    },
+    {
+      label: "Suspended",
+      value: props.suspended,
+      hint: "can't sign in",
+      icon: UserX,
+      onClick: props.onSuspended,
+    },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {tiles.map((tile) => (
+        <Panel
+          key={tile.label}
+          role="button"
+          tabIndex={0}
+          onClick={tile.onClick}
+          onKeyDown={(event) => (event.key === "Enter" || event.key === " ") && tile.onClick()}
+          className="cursor-pointer p-4 transition-shadow hover:shadow-pop focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-xs font-semibold text-ink-muted">{tile.label}</p>
+            <span
+              className={cx(
+                "grid h-8 w-8 shrink-0 place-items-center rounded-xl",
+                tile.warn ? "bg-warning-soft text-warning" : "bg-brand-soft text-brand-dark",
+              )}
+            >
+              <tile.icon size={15} />
+            </span>
+          </div>
+          <div className="mt-2 text-2xl font-black tracking-tight text-ink">
+            {props.loading ? <Skeleton className="h-7 w-12" /> : (tile.value ?? 0)}
+          </div>
+          <p className={cx("mt-1 truncate text-[11px]", tile.warn ? "font-semibold text-warning" : "text-ink-faint")}>
+            {tile.hint}
+          </p>
+        </Panel>
+      ))}
+    </div>
+  );
+}
+
+function RoleChips({
+  roles,
+  counts,
+  active,
+  onPick,
+}: {
+  roles?: StaffRoles;
+  counts?: { role: string; count: number }[];
+  active?: string;
+  onPick: (role: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {STAFF_ROLE_ORDER.map((role) => {
+        const count = counts?.find((entry) => entry.role === role)?.count ?? 0;
+        if (!count && active !== role) return null;
+        return (
+          <Chip key={role} active={active === role} onClick={() => onPick(role)}>
+            {roleLabel(role, roles?.roles)}
+            <span className="opacity-70">{count}</span>
+          </Chip>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Members ──────────────────────────────────────────────────────────────────
 
 const meta = (value: ColumnMeta) => value;
 
-const staffRoles = (user: User) => (user.roles ?? []).filter((role) => STAFF.includes(role));
+/** DataTable rows are plain records; the generated DTO has no index signature. */
+type MemberRow = StaffMember & Record<string, unknown>;
 
-const STAFF_COLUMNS: ColumnDef<User, unknown>[] = [
+const MEMBER_FILTERS = (roles?: StaffRoles): FilterSpec[] => [
+  {
+    key: "role",
+    label: "Role",
+    options: STAFF_ROLE_ORDER.map((value) => ({ value, label: roleLabel(value, roles?.roles) })),
+  },
+  {
+    key: "status",
+    label: "Status",
+    options: ["ACTIVE", "SUSPENDED", "INACTIVE", "BANNED"].map((value) => ({
+      value,
+      label: value.charAt(0) + value.slice(1).toLowerCase(),
+    })),
+  },
+  {
+    key: "mfa",
+    label: "Authenticator",
+    options: [
+      { value: "ENABLED", label: "Set up" },
+      { value: "DISABLED", label: "Not set up" },
+    ],
+  },
+];
+
+const memberColumns = (roles?: StaffRoles): ColumnDef<MemberRow, unknown>[] => [
   {
     id: "member",
     header: "Member",
-    meta: meta({ csv: { key: "name", label: "Name", value: (row) => fullName(row as User) } }),
+    meta: meta({
+      sortKey: "firstname",
+      csv: { key: "name", label: "Name", value: (row) => fullName(row as StaffMember) },
+    }),
     cell: ({ row }) => (
       <span className="flex items-center gap-3">
-        <Avatar src={row.original.photo} name={fullName(row.original)} size={32} />
+        <Avatar src={row.original.photo} name={fullName(row.original)} size={34} />
         <span className="min-w-0">
           <span className="block truncate text-sm font-bold text-ink">{fullName(row.original) || "Unnamed"}</span>
-          <span className="block truncate text-[11px] text-ink-muted">{formatEmail(row.original.email)}</span>
+          <span className="block truncate text-[11px] text-ink-muted">{row.original.email}</span>
         </span>
       </span>
     ),
   },
   {
     id: "roles",
-    header: "Role",
-    meta: meta({ csv: { key: "roles", label: "Roles", value: (row) => staffRoles(row as User).join(" ") } }),
-    cell: ({ row }) => (
-      <span className="flex flex-wrap gap-1">
-        {staffRoles(row.original).map((role) => (
-          <Badge key={role} tone="brand">
-            {ROLE_LABEL[role] ?? role}
-          </Badge>
-        ))}
-      </span>
-    ),
+    header: "Roles",
+    meta: meta({ csv: { key: "roles", label: "Roles", value: (row) => (row as StaffMember).roles.join(" ") } }),
+    cell: ({ row }) => <RoleBadges roles={row.original.roles} catalog={roles?.roles} max={3} />,
   },
   {
-    id: "phone",
-    header: "Phone",
+    id: "mfa",
+    header: "Security",
     meta: meta({
       hideBelow: "lg",
-      csv: { key: "phone", label: "Phone", value: (row) => phoneLabel((row as User).phone) },
+      csv: {
+        key: "mfaEnabled",
+        label: "Authenticator",
+        value: (row) => ((row as StaffMember).mfaEnabled ? "Yes" : "No"),
+      },
     }),
-    cell: ({ row }) => (
-      <span className="whitespace-nowrap text-sm text-ink-muted">{phoneLabel(row.original.phone)}</span>
-    ),
+    cell: ({ row }) => <MfaBadge enabled={row.original.mfaEnabled} />,
   },
   {
     id: "status",
     header: "Status",
     meta: meta({ csv: { key: "status", label: "Status" } }),
-    cell: ({ row }) => (
-      <Badge tone={STATUS_TONE[row.original.status] ?? "neutral"} dot>
-        {row.original.status.charAt(0) + row.original.status.slice(1).toLowerCase()}
-      </Badge>
-    ),
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
   },
   {
     id: "lastLogin",
-    header: "Last login",
-    meta: meta({ sortKey: "lastLoginDate", hideBelow: "md", csv: { key: "lastLoginDate", label: "Last login" } }),
+    header: "Last sign-in",
+    meta: meta({ sortKey: "lastLoginDate", hideBelow: "md", csv: { key: "lastLoginDate", label: "Last sign-in" } }),
     cell: ({ row }) => (
       <span className="whitespace-nowrap text-sm text-ink-muted">
         {row.original.lastLoginDate ? ago(row.original.lastLoginDate) : "Never"}
+        {row.original.activeSessions ? (
+          <span className="ml-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-success">
+            <span className="h-1.5 w-1.5 rounded-full bg-success" />
+            online
+          </span>
+        ) : null}
       </span>
     ),
   },
@@ -133,7 +393,62 @@ const STAFF_COLUMNS: ColumnDef<User, unknown>[] = [
     meta: meta({ sortKey: "createdAt", hideBelow: "xl", csv: { key: "createdAt", label: "Added" } }),
     cell: ({ row }) => <span className="whitespace-nowrap text-sm text-ink-muted">{when(row.original.createdAt)}</span>,
   },
+  {
+    id: "open",
+    header: "",
+    meta: meta({ align: "right", width: "2.5rem" }),
+    cell: () => <ChevronRight size={16} className="text-ink-faint" />,
+  },
 ];
+
+function MembersTable({ roles, onOpen }: { roles?: StaffRoles; onOpen: (id: string) => void }) {
+  const table = useTableState({ limit: 20, sortBy: "createdAt", order: "DESC" });
+  const query = useMemo(() => {
+    // Only the member filters go to the API; the drawers and view are URL state too.
+    const { role, status, mfa } = table.state.filters;
+    const { page, limit, sortBy, order } = table.query;
+    return { page, limit, sortBy, order, role, status, mfa, search: table.state.search };
+  }, [table.query, table.state.filters, table.state.search]);
+  const staff = useStaff(query);
+  const columns = useMemo(() => memberColumns(roles), [roles]);
+
+  return (
+    <DataTable<MemberRow>
+      columns={columns}
+      data={staff.data as Paged<MemberRow> | undefined}
+      loading={staff.isLoading || staff.isFetching}
+      error={staff.isError ? errorMessage(staff.error) : null}
+      onRetry={() => void staff.refetch()}
+      filters={MEMBER_FILTERS(roles)}
+      dateFilter={false}
+      searchPlaceholder="Search name, email or phone"
+      csvName="team-members"
+      defaultSort={{ sortBy: "createdAt", order: "DESC" }}
+      emptyIcon={Users}
+      emptyTitle="Nobody matches"
+      emptyDescription="Try another filter, or invite someone new."
+      onRowClick={(row) => onOpen(row.id)}
+      mobileCard={(row) => (
+        <div className="flex items-center gap-3">
+          <Avatar src={row.photo} name={fullName(row)} size={38} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold text-ink">{fullName(row) || "Unnamed"}</p>
+            <p className="truncate text-[11px] text-ink-muted">{row.email}</p>
+            <RoleBadges roles={row.roles} catalog={roles?.roles} max={2} className="mt-1" />
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            <StatusBadge status={row.status} />
+            {!row.mfaEnabled ? <Badge tone="warning">No 2FA</Badge> : null}
+          </div>
+        </div>
+      )}
+    />
+  );
+}
+
+// ── Business and developer organisations ─────────────────────────────────────
+
+const STATUS_TONE = { ACTIVE: "success", INACTIVE: "neutral", SUSPENDED: "warning", BANNED: "danger" } as const;
 
 const TEAM_COLUMNS: ColumnDef<Team, unknown>[] = [
   {
@@ -180,7 +495,7 @@ const TEAM_COLUMNS: ColumnDef<Team, unknown>[] = [
     cell: ({ row }) => {
       const status = String(row.original.status ?? "ACTIVE");
       return (
-        <Badge tone={STATUS_TONE[status] ?? "neutral"} dot>
+        <Badge tone={STATUS_TONE[status as keyof typeof STATUS_TONE] ?? "neutral"} dot>
           {status.charAt(0) + status.slice(1).toLowerCase()}
         </Badge>
       );
@@ -194,126 +509,13 @@ const TEAM_COLUMNS: ColumnDef<Team, unknown>[] = [
   },
 ];
 
-export function TeamTab() {
-  const table = useTableState({ limit: 20 });
-  const { can } = useCan();
-  const view = table.state.filters.view === "teams" ? "teams" : "staff";
-  const memberId = table.state.filters.member;
-  const adding = table.state.filters.add === "1";
-  const setView = (next: "staff" | "teams") =>
-    table.update({ view: next === "staff" ? undefined : next, status: undefined, role: undefined });
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 rounded-xl border border-line bg-card p-1">
-          {(
-            [
-              { id: "staff", label: "Platform staff", icon: ShieldCheck },
-              { id: "teams", label: "Business and developer teams", icon: Building2 },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setView(item.id)}
-              className={cx(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
-                view === item.id ? "bg-ink text-card" : "text-ink-muted hover:text-ink",
-              )}
-            >
-              <item.icon size={13} />
-              {item.label}
-            </button>
-          ))}
-        </div>
-        {view === "staff" && can("user.create") ? (
-          <Button icon={UserPlus} onClick={() => table.update({ add: "1" }, { resetPage: false })}>
-            Add member
-          </Button>
-        ) : null}
-      </div>
-
-      {view === "staff" ? (
-        <StaffTable onOpen={(id) => table.update({ member: id }, { resetPage: false })} />
-      ) : (
-        <TeamsTable />
-      )}
-      {view === "staff" ? <LockoutsPanel /> : null}
-
-      <MemberDrawer userId={memberId} onClose={() => table.update({ member: undefined }, { resetPage: false })} />
-      <AddMemberDrawer open={adding} onClose={() => table.update({ add: undefined }, { resetPage: false })} />
-    </div>
-  );
-}
-
-function StaffTable({ onOpen }: { onOpen: (id: string) => void }) {
-  const table = useTableState({ limit: 20, sortBy: "createdAt", order: "DESC" });
-  const query = useMemo(() => {
-    // Drawer and view params live in the URL too; they are not API filters.
-    const { view: _view, member: _member, add: _add, role, ...filters } = table.state.filters;
-    void _view;
-    void _member;
-    void _add;
-    const { page, limit, sortBy, order, dateRange } = table.query;
-    return {
-      page,
-      limit,
-      sortBy,
-      order,
-      dateRange,
-      ...filters,
-      role: role || STAFF.join(","),
-      userSearch: table.state.search,
-    };
-  }, [table.query, table.state.filters, table.state.search]);
-  const staff = useUsers(query);
-
-  return (
-    <DataTable<User>
-      columns={STAFF_COLUMNS}
-      data={staff.data}
-      loading={staff.isLoading || staff.isFetching}
-      error={staff.isError ? errorMessage(staff.error) : null}
-      onRetry={() => void staff.refetch()}
-      filters={FILTERS}
-      searchPlaceholder="Search name, email or phone"
-      csvName="platform-staff"
-      defaultSort={{ sortBy: "createdAt", order: "DESC" }}
-      emptyIcon={Users}
-      emptyTitle="No staff match"
-      emptyDescription="Staff roles are assigned on the backend; accounts created here start as users."
-      onRowClick={(row) => onOpen(row._id)}
-      mobileCard={(row) => (
-        <div className="flex items-center gap-3">
-          <Avatar src={row.photo} name={fullName(row)} size={36} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-ink">{fullName(row) || "Unnamed"}</p>
-            <p className="truncate text-[11px] text-ink-muted">{formatEmail(row.email)}</p>
-            <p className="mt-1 flex flex-wrap gap-1">
-              {staffRoles(row).map((role) => (
-                <Badge key={role} tone="brand">
-                  {ROLE_LABEL[role] ?? role}
-                </Badge>
-              ))}
-            </p>
-          </div>
-          <Badge tone={STATUS_TONE[row.status] ?? "neutral"} dot>
-            {row.status.charAt(0) + row.status.slice(1).toLowerCase()}
-          </Badge>
-        </div>
-      )}
-    />
-  );
-}
-
 function TeamsTable() {
   const table = useTableState({ limit: 20 });
   const query = useMemo(() => {
-    const { view: _view, member: _member, add: _add, ...filters } = table.state.filters;
+    const { view: _view, member: _member, invite: _invite, ...filters } = table.state.filters;
     void _view;
     void _member;
-    void _add;
+    void _invite;
     const { page, limit, order, dateRange } = table.query;
     return { page, limit, order, dateRange, ...filters };
   }, [table.query, table.state.filters]);
@@ -355,234 +557,5 @@ function TeamsTable() {
         </div>
       )}
     />
-  );
-}
-
-function MemberDrawer({ userId, onClose }: { userId?: string; onClose: () => void }) {
-  const user = useUser(userId ?? "");
-  const me = useMe();
-  const { can } = useCan();
-  const [statusOpen, setStatusOpen] = useState(false);
-  const member = user.data;
-  const isSelf = Boolean(member && me.data && member._id === me.data._id);
-  const targetIsOwner = (member?.roles ?? []).includes("SUPER_ADMIN");
-  const iAmOwner = (me.data?.roles ?? []).includes("SUPER_ADMIN");
-  // The API refuses these too; hide the button rather than let it fail.
-  const canChangeStatus = can("user.status") && !isSelf && (!targetIsOwner || iAmOwner);
-
-  return (
-    <Drawer
-      open={Boolean(userId)}
-      onClose={onClose}
-      title={member ? fullName(member) || "Team member" : "Team member"}
-      subtitle={formatEmail(member?.email) || undefined}
-    >
-      {user.isError ? (
-        <p className="text-sm font-semibold text-danger">{errorMessage(user.error)}</p>
-      ) : !member ? (
-        <div className="space-y-3">
-          <div className="h-16 animate-pulse rounded-xl bg-line" />
-          <div className="h-32 animate-pulse rounded-xl bg-line" />
-        </div>
-      ) : (
-        <div className="space-y-5">
-          <div className="flex items-center gap-4">
-            <Avatar src={member.photo} name={fullName(member)} size={56} />
-            <div className="min-w-0">
-              <p className="truncate text-base font-black text-ink">{fullName(member) || "Unnamed"}</p>
-              <div className="mt-1 flex flex-wrap gap-1">
-                {staffRoles(member).length ? (
-                  staffRoles(member).map((role) => (
-                    <Badge key={role} tone="brand">
-                      {ROLE_LABEL[role] ?? role}
-                    </Badge>
-                  ))
-                ) : (
-                  <Badge>No staff role</Badge>
-                )}
-                <Badge tone={STATUS_TONE[member.status] ?? "neutral"} dot>
-                  {member.status.charAt(0) + member.status.slice(1).toLowerCase()}
-                </Badge>
-              </div>
-            </div>
-          </div>
-          <KeyValue
-            items={[
-              { label: "Email", value: formatEmail(member.email) || undefined },
-              { label: "Phone", value: phoneLabel(member.phone) },
-              { label: "All roles", value: (member.roles ?? []).map((r) => ROLE_LABEL[r] ?? r).join(", ") },
-              {
-                label: "Country",
-                value: member.country
-                  ? String((member.country as { name?: string }).name ?? member.country)
-                  : undefined,
-              },
-              { label: "Last login", value: member.lastLoginDate ? when(member.lastLoginDate) : "Never" },
-              { label: "Added", value: when(member.createdAt) },
-            ]}
-          />
-          <p className="text-xs text-ink-faint">
-            Profile fields are read only: the core API has no admin endpoint to edit another user&apos;s details or
-            roles.
-          </p>
-          {canChangeStatus ? (
-            <div className="flex flex-wrap gap-2">
-              <Button variant={member.status === "ACTIVE" ? "danger" : "primary"} onClick={() => setStatusOpen(true)}>
-                {member.status === "ACTIVE" ? "Suspend or remove access" : "Change status"}
-              </Button>
-            </div>
-          ) : isSelf ? (
-            <p className="text-xs text-ink-faint">This is your own account. Another admin has to change its status.</p>
-          ) : targetIsOwner ? (
-            <p className="text-xs text-ink-faint">Only a super admin can change a super admin&apos;s status.</p>
-          ) : null}
-          <StatusDrawer user={member} open={statusOpen} onClose={() => setStatusOpen(false)} />
-        </div>
-      )}
-    </Drawer>
-  );
-}
-
-type AddForm = {
-  firstname: string;
-  lastname: string;
-  email: string;
-  phone: string;
-  password: string;
-  role: string;
-  countryCode: string;
-};
-const EMPTY: AddForm = {
-  firstname: "",
-  lastname: "",
-  email: "",
-  phone: "",
-  password: "",
-  role: "USER",
-  countryCode: "NG",
-};
-
-function AddMemberDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [form, setForm] = useState<AddForm>(EMPTY);
-  const [error, setError] = useState<string | null>(null);
-  const countries = useCountries();
-  const list = asArray(countries.data);
-  const create = useAction((body: Record<string, unknown>) => users.create(body), {
-    success: "Account created",
-    invalidate: ["users", "customers"],
-    onSuccess: () => {
-      setForm(EMPTY);
-      onClose();
-    },
-  });
-  const set = (key: keyof AddForm) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const phone = normalizePhone(form.phone);
-    if (form.firstname.trim().length < 3 || form.lastname.trim().length < 3)
-      return setError("First and last name need at least 3 characters.");
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) return setError("Enter a valid email.");
-    if (STAFF.includes(form.role) && !form.email.trim().toLowerCase().endsWith(`@${STAFF_EMAIL_DOMAIN}`)) {
-      return setError(`Staff accounts need an @${STAFF_EMAIL_DOMAIN} email.`);
-    }
-    if (!phone) return setError("Enter a valid phone number.");
-    if (form.password.length < 8) return setError("Password needs at least 8 characters.");
-    setError(null);
-    const country = list.find((c) => c.code === form.countryCode);
-    create.mutate({
-      firstname: formatPersonName(form.firstname),
-      lastname: formatPersonName(form.lastname),
-      email: formatEmail(form.email),
-      phone,
-      password: form.password,
-      role: form.role,
-      country: {
-        name: country?.name ?? "Nigeria",
-        code: country?.code ?? "NG",
-        currency: String(country?.currencyCode ?? country?.currency ?? "NGN"),
-      },
-    });
-  };
-
-  return (
-    <Drawer
-      open={open}
-      onClose={onClose}
-      title="Add team member"
-      subtitle="Creates a customer, rider, developer or staff account. Staff sign in to this console with any staff role."
-      footer={
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" form="add-member" loading={create.isPending}>
-            Create account
-          </Button>
-        </div>
-      }
-    >
-      <form id="add-member" onSubmit={submit} className="space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="First name">
-            <Input value={form.firstname} onChange={(e) => set("firstname")(e.target.value)} autoComplete="off" />
-          </Field>
-          <Field label="Last name">
-            <Input value={form.lastname} onChange={(e) => set("lastname")(e.target.value)} autoComplete="off" />
-          </Field>
-        </div>
-        <Field label="Email">
-          <Input type="email" value={form.email} onChange={(e) => set("email")(e.target.value)} autoComplete="off" />
-        </Field>
-        <Field label="Phone" hint="0803…, 234803… or +234803… all work.">
-          <Input type="tel" value={form.phone} onChange={(e) => set("phone")(e.target.value)} autoComplete="off" />
-        </Field>
-        <Field label="Temporary password" hint="At least 8 characters. Share it out of band.">
-          <Input
-            type="password"
-            value={form.password}
-            onChange={(e) => set("password")(e.target.value)}
-            autoComplete="new-password"
-          />
-        </Field>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field
-            label="Role"
-            hint={STAFF.includes(form.role) ? `Staff accounts need an @${STAFF_EMAIL_DOMAIN} email.` : undefined}
-          >
-            <Select value={form.role} onChange={(e) => set("role")(e.target.value)}>
-              <optgroup label="Platform staff">
-                {STAFF.map((role) => (
-                  <option key={role} value={role}>
-                    {ROLE_LABEL[role] ?? role}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Other accounts">
-                {CREATABLE_ROLES.map((role) => (
-                  <option key={role} value={role}>
-                    {ROLE_LABEL[role]}
-                  </option>
-                ))}
-              </optgroup>
-            </Select>
-          </Field>
-          <Field label="Country">
-            <Select value={form.countryCode} onChange={(e) => set("countryCode")(e.target.value)}>
-              {list.length ? (
-                list.map((country) => (
-                  <option key={country._id} value={country.code}>
-                    {country.name}
-                  </option>
-                ))
-              ) : (
-                <option value="NG">Nigeria</option>
-              )}
-            </Select>
-          </Field>
-        </div>
-        {error ? <p className="text-xs font-semibold text-danger">{error}</p> : null}
-      </form>
-    </Drawer>
   );
 }
