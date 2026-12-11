@@ -31,6 +31,8 @@ import {
   riderReleases,
   security,
   settings,
+  staff,
+  staffInvitations,
   stats,
   transactions,
   users,
@@ -38,6 +40,7 @@ import {
   type DeveloperUsagePeriod,
   type Query,
   type RangeQuery,
+  type StaffInvitationFilter,
 } from "./api";
 
 /**
@@ -193,6 +196,39 @@ export const useMfaStatus = (enabled = true) =>
 export const useSessions = (enabled = true) =>
   useQuery({ queryKey: ["me", "sessions"], queryFn: auth.sessions, enabled, refetchInterval: POLL_MS });
 /** A sign-in lockout by email; off until an email is typed. Not retried: a 403 means the role may not look. */
+// Team: members, their access, and invitations. One key prefix so any change refreshes the lot.
+export const useStaffRoles = () =>
+  useQuery({ queryKey: ["staff", "roles"], queryFn: () => staff.roles(), staleTime: 5 * 60_000 });
+export const useStaffSummary = () => useQuery({ queryKey: ["staff", "summary"], queryFn: () => staff.summary() });
+export const useStaff = (query: Query) =>
+  useQuery({ queryKey: ["staff", "list", query], queryFn: () => staff.list(query), ...keep });
+export const useStaffMember = (userId: string) =>
+  useQuery({ queryKey: ["staff", "member", userId], queryFn: () => staff.get(userId), enabled: Boolean(userId) });
+export const useStaffActivity = (userId: string) =>
+  useQuery({
+    queryKey: ["staff", "activity", userId],
+    queryFn: () => staff.activity(userId),
+    enabled: Boolean(userId),
+  });
+export const useStaffInvitations = (query: { status?: StaffInvitationFilter; search?: string }) =>
+  useQuery({ queryKey: ["staff", "invitations", query], queryFn: () => staffInvitations.list(query), ...keep });
+
+/** The public invite page: no session, so no toasts on failure; the page shows the reason in place. */
+export const useStaffInvitationPreview = (token: string) =>
+  useQuery({
+    queryKey: ["staff-invitation", token],
+    queryFn: () => staffInvitations.preview(token),
+    enabled: Boolean(token),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+export const useAcceptStaffInvitation = (token: string) =>
+  useMutation({
+    mutationFn: (body: Parameters<typeof staffInvitations.accept>[1]) => staffInvitations.accept(token, body),
+  });
+export const useDeclineStaffInvitation = (token: string) =>
+  useMutation({ mutationFn: (reason?: string) => staffInvitations.decline(token, reason) });
+
 export const useLockoutStatus = (email: string) =>
   useQuery({
     queryKey: ["security", "lockout", email],

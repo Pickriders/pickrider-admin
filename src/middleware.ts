@@ -8,12 +8,14 @@ export function middleware(request: NextRequest) {
 
   // Skip middleware for public assets and API routes. `/security/*` is reachable with or without a
   // session: the confirm page is opened from an email (often signed out), and the MFA setup-only
-  // screen is where a restricted session is sent.
+  // screen is where a restricted session is sent. `/invite` is where a team invitation email lands,
+  // whoever is signed in on this browser.
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/assets/") ||
     pathname.startsWith("/security") ||
+    pathname === "/invite" ||
     pathname === "/"
   ) {
     return NextResponse.next();

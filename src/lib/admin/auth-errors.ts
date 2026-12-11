@@ -26,6 +26,8 @@ export type ApiErrorBody = {
   message?: string | string[];
   code?: ApiErrorCode;
   details?: Record<string, unknown>;
+  /** The request field the error is about, e.g. "phone". */
+  param?: string;
   statusCode?: number;
 };
 

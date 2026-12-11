@@ -35,7 +35,11 @@ const FIELD_CLASS =
   "h-12 rounded-xl px-4 pl-11 text-[15px] font-semibold text-foreground bg-background placeholder:font-medium placeholder:text-muted-foreground";
 
 /** Why the person is back at sign-in, set by the API client or the logout. */
-const REASONS: Record<string, { tone: "warning" | "danger" | "neutral"; text: string }> = {
+const REASONS: Record<string, { tone: "warning" | "danger" | "neutral" | "success"; text: string }> = {
+  joined: {
+    tone: "success",
+    text: "Welcome to the team. Sign in, then set up an authenticator app to keep the console safe.",
+  },
   expired: { tone: "warning", text: "Your session ended. Sign in again to pick up where you left off." },
   revoked: {
     tone: "danger",
@@ -94,16 +98,27 @@ export const LoginForm = () => {
       />
     );
   }
-  return <PasswordStep reason={reason} rememberMe={rememberMe} onRememberMe={setRememberMe} onTokens={onTokens} />;
+  return (
+    <PasswordStep
+      reason={reason}
+      initialEmail={params.get("email") ?? ""}
+      rememberMe={rememberMe}
+      onRememberMe={setRememberMe}
+      onTokens={onTokens}
+    />
+  );
 };
 
 function PasswordStep({
   reason,
+  initialEmail,
   rememberMe,
   onRememberMe,
   onTokens,
 }: {
-  reason?: { tone: "warning" | "danger" | "neutral"; text: string };
+  reason?: { tone: "warning" | "danger" | "neutral" | "success"; text: string };
+  /** From a link that knows who is signing in, e.g. the invite page after accepting. */
+  initialEmail: string;
   rememberMe: boolean;
   onRememberMe: (next: boolean) => void;
   onTokens: (result: LoginResult) => void;
@@ -111,7 +126,7 @@ function PasswordStep({
   const loginMutation = useLoginMn({ onSuccess: onTokens });
   const lockoutLeft = useLockoutCountdown(loginMutation.error);
   const formik = useFormik({
-    initialValues: { email: "", password: "" },
+    initialValues: { email: initialEmail, password: "" },
     validationSchema,
     onSubmit: (values) => {
       // Core matches admin emails exactly as saved, so only trim here (no lowercasing).
@@ -153,7 +168,9 @@ function PasswordStep({
                 ? "mt-3 rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger"
                 : reason.tone === "warning"
                   ? "mt-3 rounded-xl bg-warning-soft px-3 py-2 text-sm font-semibold text-warning"
-                  : "mt-3 rounded-xl bg-muted px-3 py-2 text-sm font-semibold text-foreground"
+                  : reason.tone === "success"
+                    ? "mt-3 rounded-xl bg-success-soft px-3 py-2 text-sm font-semibold text-success"
+                    : "mt-3 rounded-xl bg-muted px-3 py-2 text-sm font-semibold text-foreground"
             }
           >
             {reason.text}
