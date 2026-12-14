@@ -1230,6 +1230,8 @@ export type StateConfig = {
   nextNearbyEnabled?: boolean;
   nextPickupRadiusKm?: number;
   nextFinishWithinKm?: number;
+  /** Order stacking, "same store" master switch; each store's own setting lives in the storefront admin. */
+  sameStoreStackingEnabled?: boolean;
   maxDistanceRadius?: number;
   queueOrderByDefault?: boolean;
   locationUpdateEnabled?: boolean;

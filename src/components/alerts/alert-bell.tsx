@@ -7,7 +7,7 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
 import { Button, Skeleton, cx } from "@/components/kit";
-import { UI } from "@/components/ui";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popup";
 import type { AdminAlert, AlertsSummary } from "@/lib/admin/api";
 import { canAccessSection, type AdminRole } from "@/lib/admin-access";
 import { playUrgentChime } from "@/lib/admin/chime";
@@ -89,8 +89,8 @@ function AlertBellButton() {
   const items = list.data?.items ?? [];
 
   return (
-    <UI.Popover open={open} onOpenChange={setOpen}>
-      <UI.PopoverTrigger asChild>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
         <button
           type="button"
           aria-label={badge ? `Alerts, ${badge.label} open${badge.urgent ? ", urgent" : ""}` : "Alerts"}
@@ -116,8 +116,8 @@ function AlertBellButton() {
             </span>
           ) : null}
         </button>
-      </UI.PopoverTrigger>
-      <UI.PopoverContent
+      </PopoverTrigger>
+      <PopoverContent
         align="end"
         sideOffset={10}
         collisionPadding={12}
@@ -244,8 +244,8 @@ function AlertBellButton() {
         >
           Open all alerts <ArrowRight size={13} />
         </Link>
-      </UI.PopoverContent>
-    </UI.Popover>
+      </PopoverContent>
+    </Popover>
   );
 }
 
