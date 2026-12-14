@@ -1061,21 +1061,10 @@ export function StateDrawer({
               label="Same store: more orders from the store they are collecting at"
             />
             <p className="mt-1 text-xs text-ink-muted">
-              Only store orders, and only stores switched on for it in the storefront admin. A rider already at the
-              store is rung first. New drop-offs must be within &quot;Drop-off within&quot; below.
+              The master switch. Each store is switched on, and its distance set, in the storefront admin. A rider
+              holding a store&apos;s order can get another until they have collected everything there, and is rung
+              first. New drop-offs must be within &quot;Drop-off within&quot; below.
             </p>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <NumberInput
-              label="Rider still within (m) of the store"
-              hint="Once they have collected what they hold"
-              unit="m"
-              min={50}
-              max={2000}
-              step={50}
-              value={Math.round(c.sameStoreNearKm * 1000)}
-              onChange={(v) => set("sameStoreNearKm", Math.round(v) / 1000)}
-            />
           </div>
           <div className="mb-3 mt-4">
             <Switch

@@ -1230,10 +1230,8 @@ export type StateConfig = {
   nextNearbyEnabled?: boolean;
   nextPickupRadiusKm?: number;
   nextFinishWithinKm?: number;
-  /** Order stacking, "same store": a rider collecting at a store branch may take more orders from it while due there or near it. */
+  /** Order stacking, "same store" master switch; each store's own setting lives in the storefront admin. */
   sameStoreStackingEnabled?: boolean;
-  /** Once they collected what they hold, how far from the store (km) they may still be. */
-  sameStoreNearKm?: number;
   maxDistanceRadius?: number;
   queueOrderByDefault?: boolean;
   locationUpdateEnabled?: boolean;
