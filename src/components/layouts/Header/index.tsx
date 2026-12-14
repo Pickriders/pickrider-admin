@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { SVG } from "@/components/svg";
+import { PickridersLogo } from "@/components/svg/PickridersLogo";
 
 import { AlertBell } from "@/components/alerts/alert-bell";
 
@@ -14,7 +14,7 @@ export const Header = () => {
       <div className="flex items-center gap-x-3">
         <MobileNav />
         <Link href="/dashboard" aria-label="Pickriders dashboard" className="inline-flex items-center">
-          <SVG.PickridersLogo className="h-8 w-auto sm:h-9" />
+          <PickridersLogo className="h-8 w-auto sm:h-9" />
         </Link>
       </div>
       <div className="flex items-center gap-x-2 sm:gap-x-3">

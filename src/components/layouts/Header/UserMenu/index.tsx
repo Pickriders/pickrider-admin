@@ -2,8 +2,11 @@
 
 import { useMe } from "@/lib/admin/hooks";
 import { formatEmail, formatPersonName } from "@/lib/admin/person";
-import { SVG } from "@/components/svg";
-import { UI } from "@/components/ui";
+// Direct imports, not the SVG / UI namespace barrels: those are objects, so importing one pulls every
+// icon and every shadcn component (date pickers, lodash, the intl polyfill) into the dashboard shell.
+import { ChevronDown } from "@/components/svg/ChevronDown";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/DropdownMenu";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useSetQueryParam } from "@/hooks";
 import { settingsHref } from "@/lib/admin/settings-tabs";
 import { LogOut, UserRound, ShieldCheck, type LucideIcon } from "lucide-react";
@@ -22,10 +25,10 @@ export const UserMenu = () => {
   if (isLoading) {
     return (
       <div className="flex items-center gap-x-2 md:w-[10rem]">
-        <UI.Skeleton className="size-[2.3rem] rounded-full shrink-0" />
+        <Skeleton className="size-[2.3rem] rounded-full shrink-0" />
         <div className="hidden w-full space-y-1 md:block">
-          <UI.Skeleton className="h-3 w-full rounded-2xl" />
-          <UI.Skeleton className="h-3 w-full rounded-2xl" />
+          <Skeleton className="h-3 w-full rounded-2xl" />
+          <Skeleton className="h-3 w-full rounded-2xl" />
         </div>
       </div>
     );
@@ -35,8 +38,8 @@ export const UserMenu = () => {
   const fullName = formatPersonName(`${data?.firstname ?? ""} ${data?.lastname ?? ""}`);
 
   return (
-    <UI.DropdownMenu>
-      <UI.DropdownMenuTrigger asChild>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <div
           role="button"
           className="flex items-center gap-x-2.5 rounded-full md:rounded-xl md:border md:border-line md:bg-card md:py-1.5 md:pl-1.5 md:pr-3 transition-colors hover:md:bg-muted/60"
@@ -49,12 +52,12 @@ export const UserMenu = () => {
             <p className="truncate text-xs text-ink-muted leading-tight">{formatEmail(data?.email)}</p>
           </div>
           <span className="hidden text-ink-muted md:inline">
-            <SVG.ChevronDown />
+            <ChevronDown />
           </span>
         </div>
-      </UI.DropdownMenuTrigger>
+      </DropdownMenuTrigger>
 
-      <UI.DropdownMenuContent
+      <DropdownMenuContent
         align="end"
         sideOffset={12}
         collisionPadding={12}
@@ -76,7 +79,7 @@ export const UserMenu = () => {
           {ACCOUNT_LINKS.map((item) => {
             const Icon = item.icon;
             return (
-              <UI.DropdownMenuItem key={item.label} asChild>
+              <DropdownMenuItem key={item.label} asChild>
                 <Link
                   href={item.href}
                   className="flex items-center gap-3 rounded-lg px-2.5 py-2.5 text-sm font-semibold text-ink-muted focus:bg-muted focus:text-foreground cursor-pointer"
@@ -86,13 +89,13 @@ export const UserMenu = () => {
                   </span>
                   {item.label}
                 </Link>
-              </UI.DropdownMenuItem>
+              </DropdownMenuItem>
             );
           })}
 
           <div className="my-1 h-px bg-border" />
 
-          <UI.DropdownMenuItem
+          <DropdownMenuItem
             onClick={() => setParam("logout", "true")}
             className="flex items-center gap-3 rounded-lg px-2.5 py-2.5 text-sm font-semibold text-danger focus:bg-danger-soft focus:text-danger cursor-pointer"
           >
@@ -100,9 +103,9 @@ export const UserMenu = () => {
               <LogOut size={16} />
             </span>
             Log out
-          </UI.DropdownMenuItem>
+          </DropdownMenuItem>
         </div>
-      </UI.DropdownMenuContent>
-    </UI.DropdownMenu>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };

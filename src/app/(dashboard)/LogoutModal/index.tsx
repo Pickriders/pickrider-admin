@@ -1,8 +1,16 @@
 "use client";
 
-import { SVG } from "@/components/svg";
-import { UI } from "@/components/ui";
 import { motion } from "framer-motion";
+
+import { WarningIcon } from "@/components/svg/WarningIcon";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/components/ui/AlertDialog";
+import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useQueryModal } from "@/hooks";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -11,9 +19,9 @@ export const LogoutModal = () => {
   const { logout } = useAuth();
 
   return (
-    <UI.AlertDialog open={isOpen}>
-      <UI.AlertDialogContent className="text-center w-[25rem]">
-        <UI.AlertDialogDescription />
+    <AlertDialog open={isOpen}>
+      <AlertDialogContent className="text-center w-[25rem]">
+        <AlertDialogDescription />
         <div className="grid place-items-center">
           <motion.span
             animate={{
@@ -26,9 +34,9 @@ export const LogoutModal = () => {
             }}
             className="inline-block"
           >
-            <SVG.WarningIcon />
+            <WarningIcon />
           </motion.span>
-          <UI.AlertDialogTitle className="text-danger mt-1 font-semibold">Log out!</UI.AlertDialogTitle>
+          <AlertDialogTitle className="text-danger mt-1 font-semibold">Log out!</AlertDialogTitle>
         </div>
 
         <div>
@@ -37,15 +45,15 @@ export const LogoutModal = () => {
             Login details would be required when you want to log back in.{" "}
           </p>
         </div>
-        <UI.AlertDialogFooter className="justify-center">
-          <UI.PrimaryButton onClick={closeModal} variant="outline" className="w-[9rem]">
+        <AlertDialogFooter className="justify-center">
+          <PrimaryButton onClick={closeModal} variant="outline" className="w-[9rem]">
             Cancel
-          </UI.PrimaryButton>
-          <UI.PrimaryButton variant="destructive" className="w-[9rem]" onClick={logout}>
+          </PrimaryButton>
+          <PrimaryButton variant="destructive" className="w-[9rem]" onClick={logout}>
             Log out
-          </UI.PrimaryButton>
-        </UI.AlertDialogFooter>
-      </UI.AlertDialogContent>
-    </UI.AlertDialog>
+          </PrimaryButton>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 };

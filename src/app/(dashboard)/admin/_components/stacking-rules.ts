@@ -1,7 +1,9 @@
 import type { StateConfig } from "@/lib/admin/api";
 
 /**
- * Order stacking per state, in two modes that share "Most orders when stacking":
+ * Order stacking per state, in three modes that share "Most orders when stacking":
+ * - Same store (master switch): a rider holding an order from a store branch may take more orders from it until
+ *   they have collected everything there. Each store's switch and distance live in the storefront admin.
  * - On your way: a rider at "Max active orders per rider" may take one more order when it is on their way
  *   (current order picked up, drop-offs close together, small detour).
  * - Next job: a rider finishing their run may take an order whose pickup is near their last drop-off.
@@ -17,6 +19,7 @@ export type StackingKnobs = Required<
     | "nextNearbyEnabled"
     | "nextPickupRadiusKm"
     | "nextFinishWithinKm"
+    | "sameStoreStackingEnabled"
   >
 >;
 
@@ -29,6 +32,7 @@ export function stackingKnobs(c: StateConfig): StackingKnobs {
     nextNearbyEnabled: c.nextNearbyEnabled ?? false,
     nextPickupRadiusKm: c.nextPickupRadiusKm ?? 2,
     nextFinishWithinKm: c.nextFinishWithinKm ?? 3,
+    sameStoreStackingEnabled: c.sameStoreStackingEnabled ?? false,
   };
 }
 
@@ -45,9 +49,11 @@ export function stackingKnobErrors(c: StackingKnobs): string[] {
   return out;
 }
 
-/** Either stacking mode is switched on. */
-export function anyStackingOn(c: Pick<StateConfig, "stackingEnabled" | "nextNearbyEnabled">): boolean {
-  return Boolean(c.stackingEnabled || c.nextNearbyEnabled);
+/** Any stacking mode is switched on. */
+export function anyStackingOn(
+  c: Pick<StateConfig, "stackingEnabled" | "nextNearbyEnabled" | "sameStoreStackingEnabled">,
+): boolean {
+  return Boolean(c.stackingEnabled || c.nextNearbyEnabled || c.sameStoreStackingEnabled);
 }
 
 /** Stacking only ever applies when it allows more orders than the normal limit; the core treats it as off otherwise. */

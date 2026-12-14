@@ -10,7 +10,7 @@ import { StepUpDialog } from "@/components/security/step-up-dialog";
 
 import { EmailPauseBanner } from "./emails/_components/email-pauses";
 import { WithdrawalFreezeBanner } from "./finances/withdrawal-freeze";
-import { LogoutModal } from "./LogoutModal";
+import { LazyLogoutModal } from "./LogoutModal/lazy";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -37,7 +37,7 @@ export default function Dashboard({ children }: Readonly<{ children: React.React
           </main>
         </div>
         <Suspense>
-          <LogoutModal />
+          <LazyLogoutModal />
         </Suspense>
         {/* Asked for by the API client when a request needs a fresh authenticator code (428). */}
         <StepUpDialog />
