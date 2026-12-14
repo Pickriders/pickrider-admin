@@ -1037,7 +1037,7 @@ export function StateDrawer({
 
           <SectionTitle
             title="Stacking"
-            hint={`"Max active orders per rider" stays the normal limit; stacking lets a busy rider go past it, up to the most orders below. Both modes share that limit.`}
+            hint={`"Max active orders per rider" stays the normal limit; stacking lets a busy rider go past it, up to the most orders below. Every mode shares that limit.`}
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <NumberInput
@@ -1052,6 +1052,29 @@ export function StateDrawer({
               step={1}
               value={c.maxStackedOrders}
               onChange={(v) => set("maxStackedOrders", Math.round(v))}
+            />
+          </div>
+          <div className="mb-3 mt-4">
+            <Switch
+              checked={c.sameStoreStackingEnabled}
+              onChange={(v) => set("sameStoreStackingEnabled", v)}
+              label="Same store: more orders from the store they are collecting at"
+            />
+            <p className="mt-1 text-xs text-ink-muted">
+              Only store orders, and only stores switched on for it in the storefront admin. A rider already at the
+              store is rung first. New drop-offs must be within &quot;Drop-off within&quot; below.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <NumberInput
+              label="Rider still within (m) of the store"
+              hint="Once they have collected what they hold"
+              unit="m"
+              min={50}
+              max={2000}
+              step={50}
+              value={Math.round(c.sameStoreNearKm * 1000)}
+              onChange={(v) => set("sameStoreNearKm", Math.round(v) / 1000)}
             />
           </div>
           <div className="mb-3 mt-4">

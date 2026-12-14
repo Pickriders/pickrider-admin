@@ -12,8 +12,29 @@ describe("order stacking knobs", () => {
       nextNearbyEnabled: false,
       nextPickupRadiusKm: 2,
       nextFinishWithinKm: 3,
+      sameStoreStackingEnabled: false,
+      sameStoreNearKm: 0.3,
     });
     expect(stackingKnobErrors(defaults)).toEqual([]);
+  });
+
+  it("keeps saved same store values, and checks its distance", () => {
+    expect(stackingKnobs({ sameStoreStackingEnabled: true, sameStoreNearKm: 0.5 })).toEqual({
+      ...defaults,
+      sameStoreStackingEnabled: true,
+      sameStoreNearKm: 0.5,
+    });
+    expect(stackingKnobErrors({ ...defaults, sameStoreNearKm: 0.05 })).toEqual([]);
+    expect(stackingKnobErrors({ ...defaults, sameStoreNearKm: 2 })).toEqual([]);
+    expect(stackingKnobErrors({ ...defaults, sameStoreNearKm: 0.04 })).toEqual([
+      "Same store distance must be between 50 and 2,000 m.",
+    ]);
+    expect(stackingKnobErrors({ ...defaults, sameStoreNearKm: 2.1 })).toHaveLength(1);
+  });
+
+  it("counts same store as stacking being on", () => {
+    expect(anyStackingOn({ sameStoreStackingEnabled: true })).toBe(true);
+    expect(stackingNeverApplies({ ...defaults, sameStoreStackingEnabled: true, maxActiveOrders: 2 })).toBe(true);
   });
 
   it("keeps a saved value, including a zero detour", () => {
