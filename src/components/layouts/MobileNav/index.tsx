@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 import { createPortal } from "react-dom";
 
-import { SVG } from "@/components/svg";
+import { PickridersLogo } from "@/components/svg/PickridersLogo";
 import { cn } from "@/lib/utils";
 
 import { SidebarNav } from "../Sidebar";
@@ -61,7 +61,7 @@ export const MobileNav = () => {
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex h-[4.5rem] shrink-0 items-center justify-between border-b border-line px-5">
-          <SVG.PickridersLogo className="h-8 w-auto" />
+          <PickridersLogo className="h-8 w-auto" />
           <button
             type="button"
             aria-label="Close navigation"

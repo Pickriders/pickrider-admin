@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 
 import { BASE_URL } from "@/constant";
+import { throttleTrailing } from "@/lib/admin/coalesce";
 import type { AdminAlert } from "@/lib/admin/api";
 import { getAccessToken } from "@/lib/admin/session";
 import { onSessionRefreshed } from "@/services/apiService";
@@ -14,7 +15,12 @@ import { onSessionRefreshed } from "@/services/apiService";
  * `admins` room on connect and receive `admin:order_updated` for every order
  * transition; the hook turns that into query invalidation so the tables and
  * tiles refresh without a reload. Polling (20s) stays on as the fallback.
+ *
+ * Stats are refreshed at most once per STATS_REFRESH_MS: the overview and its siblings are
+ * whole-window aggregations, and refetching them on every order transition (one per event,
+ * per open tab) was the heaviest load the admin put on the core. Lists still follow in 800ms.
  */
+export const STATS_REFRESH_MS = 10_000;
 export type LiveState = { connected: boolean; lastEventAt: number | null; events: number };
 
 /**
@@ -86,19 +92,25 @@ export function useAdminRealtime() {
   useEffect(() => {
     listeners.add(setLive);
     let timer: number | undefined;
+    const refreshStats = throttleTrailing(
+      () => void client.invalidateQueries({ queryKey: ["stats"] }),
+      STATS_REFRESH_MS,
+      800,
+    );
     ensureSocket(() => {
       // Coalesce bursts: one refresh per 800ms no matter how many events land.
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         void client.invalidateQueries({ queryKey: ["orders"] });
         void client.invalidateQueries({ queryKey: ["order"] });
-        void client.invalidateQueries({ queryKey: ["stats"] });
         void client.invalidateQueries({ queryKey: ["handoffs"] });
       }, 800);
+      refreshStats();
     });
     return () => {
       listeners.delete(setLive);
       window.clearTimeout(timer);
+      refreshStats.cancel();
     };
   }, [client]);
 
