@@ -377,6 +377,7 @@ import {
   GetQuoteData,
   GetReviewsData,
   GetReviewsParams,
+  GetRiderFleetEarningsSummaryData,
   GetRiderLocationsData,
   GetRiderOrderData,
   GetRiderOrderStatisticsData,
@@ -386,6 +387,8 @@ import {
   GetRiderReviewsData,
   GetRiderReviewsParams,
   GetRidersLeaderboardData,
+  GetStoreDispatchBonusData,
+  GetStoreFleetPayData,
   GetTransactionData,
   GetTransactionSummaryData,
   GetTransactionSummaryParams,
@@ -2516,6 +2519,24 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
       path: `/api/v1/users/me/transactions/summary`,
       method: "GET",
       query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags users
+   * @name GetRiderFleetEarningsSummary
+   * @summary Rider: own-riders (store fleet) earnings, held until each store's payout time, in sub-units
+   * @request GET:/api/v1/users/rider/fleet-earnings/summary
+   * @secure
+   * @response `200` `GetRiderFleetEarningsSummaryData`
+   */
+  getRiderFleetEarningsSummary = (params: RequestParams = {}) =>
+    this.request<GetRiderFleetEarningsSummaryData, any>({
+      path: `/api/v1/users/rider/fleet-earnings/summary`,
+      method: "GET",
       secure: true,
       format: "json",
       ...params,
@@ -4864,6 +4885,42 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
       body: data,
       secure: true,
       type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags orders
+   * @name GetStoreDispatchBonus
+   * @summary Storefront service only: an order's dispatch bonus (split, paid or not) and its region's switch and cap
+   * @request GET:/api/v1/orders/{orderId}/dispatch-bonus
+   * @secure
+   * @response `200` `GetStoreDispatchBonusData`
+   */
+  getStoreDispatchBonus = (orderId: string, params: RequestParams = {}) =>
+    this.request<GetStoreDispatchBonusData, any>({
+      path: `/api/v1/orders/${orderId}/dispatch-bonus`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags orders
+   * @name GetStoreFleetPay
+   * @summary Storefront service only: an order's own-riders payout (applied, to whom, how much, pending, released or blocked)
+   * @request GET:/api/v1/orders/{orderId}/fleet-pay
+   * @secure
+   * @response `200` `GetStoreFleetPayData`
+   */
+  getStoreFleetPay = (orderId: string, params: RequestParams = {}) =>
+    this.request<GetStoreFleetPayData, any>({
+      path: `/api/v1/orders/${orderId}/fleet-pay`,
+      method: "GET",
+      secure: true,
       format: "json",
       ...params,
     });
