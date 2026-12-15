@@ -36,7 +36,11 @@ import { formatEmail } from "@/lib/admin/person";
  * involved, what was paid, and the levers ops have.
  */
 /** Order stacking: the mode that let the rider take the order, as ops call it. */
-const STACK_MODE_LABEL: Record<`${OrderStackMode}`, string> = { ON_THE_WAY: "On your way", NEXT_NEARBY: "Next job" };
+const STACK_MODE_LABEL: Record<`${OrderStackMode}`, string> = {
+  ON_THE_WAY: "On your way",
+  NEXT_NEARBY: "Next job",
+  SAME_STORE: "Same store",
+};
 
 /** Order stacking: the orders the rider was already carrying when this one was assigned to them. */
 function StackedWith({ ids, stackedAt, mode }: { ids?: string[]; stackedAt?: string; mode?: OrderStackMode }) {

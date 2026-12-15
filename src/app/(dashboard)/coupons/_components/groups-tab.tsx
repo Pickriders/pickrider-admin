@@ -70,6 +70,31 @@ const COLUMNS: ColumnDef<CouponGroup, unknown>[] = [
   },
 ];
 
+function GroupMobileCard({ group }: { group: CouponGroup }) {
+  const codes = group.coupons ?? [];
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="min-w-0 truncate text-sm font-bold text-ink">{group.name}</span>
+        <span className="shrink-0 text-xs font-semibold text-ink">
+          {count(group.userCount)} member{group.userCount === 1 ? "" : "s"}
+        </span>
+      </div>
+      {codes.length ? (
+        <div className="flex flex-wrap gap-1">
+          {codes.slice(0, 4).map((c) => (
+            <Badge key={c._id} tone={c.isActive ? "brand" : "neutral"} className="font-mono">
+              {c.code}
+            </Badge>
+          ))}
+          {codes.length > 4 ? <Badge tone="neutral">+{codes.length - 4}</Badge> : null}
+        </div>
+      ) : null}
+      <p className="text-[11px] text-ink-muted">Created {when(group.createdAt)}</p>
+    </div>
+  );
+}
+
 /** Groups list; a row opens a drawer (`?group=`) where members are added/removed and the group edited. */
 export function GroupsTab({ canManage }: { canManage: boolean }) {
   const table = useTableState();
@@ -103,6 +128,7 @@ export function GroupsTab({ canManage }: { canManage: boolean }) {
         ]}
         csvName="coupon-groups"
         onRowClick={(row) => table.setFilter("group", row._id)}
+        mobileCard={(row) => <GroupMobileCard group={row} />}
         emptyIcon={Users}
         emptyTitle="No groups yet"
         emptyDescription="Group customers to target them with coupons only they can see."

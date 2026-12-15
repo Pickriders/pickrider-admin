@@ -2,6 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import {
+  BadgeCheck,
   Banknote,
   Bike,
   Clock,
@@ -44,7 +45,7 @@ import { useTableState } from "@/lib/admin/url-state";
 import { errorMessage } from "@/lib/admin/http";
 import { formatEmail } from "@/lib/admin/person";
 
-import { ratingDisplay } from "./lib";
+import { DEFAULT_VERIFIED_WINDOW, VERIFIED_WINDOWS, ratingDisplay, verifiedLabel, verifiedWindow } from "./lib";
 
 /**
  * The rider leaderboard: GET admins/users?isRider=true with lifetime
@@ -73,6 +74,11 @@ const FILTERS: FilterSpec[] = [
       { value: "true", label: "Online now" },
       { value: "false", label: "Offline" },
     ],
+  },
+  {
+    key: "verifiedWithinDays",
+    label: "Verified within",
+    options: VERIFIED_WINDOWS.map((days) => ({ value: String(days), label: `Last ${days} days` })),
   },
   {
     key: "dispatchPaused",
@@ -106,6 +112,7 @@ const SORTS = [
   { value: "deliveriesAndEarnings", label: "Deliveries + earned", icon: Trophy },
   { value: "rating", label: "Rating", icon: Star },
   { value: "lastLoginDate", label: "Last seen", icon: Clock },
+  { value: "driversLicenseVerifiedAt", label: "Verified", icon: BadgeCheck },
   { value: "createdAt", label: "Newest", icon: Sparkles },
 ];
 
@@ -214,6 +221,32 @@ const buildColumns = (offset: number): ColumnDef<User, unknown>[] => [
     meta: { skeleton: "pill", csv: { key: "driversLicenseVerified", label: "Licence" } } satisfies ColumnMeta,
   },
   {
+    id: "verified",
+    header: "Verified",
+    cell: ({ row }) => {
+      const label = verifiedLabel(row.original.driversLicenseVerifiedAt, row.original.driversLicenseVerifiedAtSource);
+      if (!label) return <span className="text-xs text-ink-faint">Not yet</span>;
+      const estimated = row.original.driversLicenseVerifiedAtSource === "ESTIMATED";
+      return (
+        <span
+          className="whitespace-nowrap text-ink-muted"
+          title={
+            estimated
+              ? "Approved before approval times were recorded: this is the latest it could have been"
+              : day(row.original.driversLicenseVerifiedAt)
+          }
+        >
+          {label.replace(/^Verified /, "")}
+        </span>
+      );
+    },
+    meta: {
+      sortKey: "driversLicenseVerifiedAt",
+      hideBelow: "lg",
+      csv: { key: "driversLicenseVerifiedAt", label: "Licence verified" },
+    } satisfies ColumnMeta,
+  },
+  {
     id: "dispatch",
     header: "Dispatch",
     cell: ({ row }) =>
@@ -308,9 +341,28 @@ function RiderCard({ row }: { row: User }) {
           {row.dispatchPaused ? " · dispatch paused" : ""}
           {row.withdrawalRestriction?.active ? " · withdrawals paused" : ""}
         </p>
+        {verifiedLabel(row.driversLicenseVerifiedAt, row.driversLicenseVerifiedAtSource) ? (
+          <p className="mt-1 inline-flex items-center gap-1 text-xs text-success">
+            <BadgeCheck size={12} aria-hidden className="shrink-0" />
+            {verifiedLabel(row.driversLicenseVerifiedAt, row.driversLicenseVerifiedAtSource)}
+          </p>
+        ) : null}
         {ratingDisplay(row.rating) ? <RatingCell rating={row.rating} className="mt-1 text-xs" /> : null}
       </div>
     </div>
+  );
+}
+
+/** 7 / 30 / 90 days for "Recently verified". */
+function WindowChips({ value, onChange }: { value: number | undefined; onChange: (days: number) => void }) {
+  return (
+    <span role="group" aria-label="Verified in the last" className="inline-flex flex-wrap items-center gap-1.5">
+      {VERIFIED_WINDOWS.map((days) => (
+        <Chip key={days} active={value === days} onClick={() => onChange(days)}>
+          {days} days
+        </Chip>
+      ))}
+    </span>
   );
 }
 
@@ -332,6 +384,7 @@ function CouriersList() {
       dispatchPaused: state.filters.dispatchPaused,
       bvnVerified: state.filters.bvnVerified,
       withdrawalRestricted: state.filters.withdrawalRestricted,
+      verifiedWithinDays: verifiedWindow(state.filters.verifiedWithinDays),
       dateRange: table.query.dateRange,
     }),
     [state, table.query.dateRange],
@@ -342,18 +395,41 @@ function CouriersList() {
   const onlineOnly = state.filters.isOnline === "true";
   const pausedOnly = state.filters.dispatchPaused === "true";
   const restrictedOnly = state.filters.withdrawalRestricted === "true";
+  const recentWindow = verifiedWindow(state.filters.verifiedWithinDays);
+  const recent = recentWindow !== undefined;
   const toReview = attention.data?.licencesAwaitingReview ?? 0;
   const pausedCount = attention.data?.ridersPausedFromDispatch ?? 0;
 
   const sortBy = (value: string) => table.update({ sortBy: value, order: "DESC" });
-  const toggleReview = () => table.setFilter("driversLicenseVerified", reviewing ? undefined : "SUBMITTED");
+  // Licences to review and Recently verified ask for different licence statuses, so each one turns the other off.
+  const toggleReview = () =>
+    table.update({ driversLicenseVerified: reviewing ? undefined : "SUBMITTED", verifiedWithinDays: undefined });
+  const showRecent = (days: number) =>
+    table.update({
+      driversLicenseVerified: "APPROVE",
+      verifiedWithinDays: days,
+      sortBy: "driversLicenseVerifiedAt",
+      order: "DESC",
+    });
+  // Turning it off drops only what it set: the window, the licence filter and its sort.
+  const toggleRecent = () =>
+    recent
+      ? table.update({
+          verifiedWithinDays: undefined,
+          driversLicenseVerified:
+            state.filters.driversLicenseVerified === "APPROVE" ? undefined : state.filters.driversLicenseVerified,
+          sortBy: state.sortBy === "driversLicenseVerifiedAt" ? undefined : state.sortBy,
+          order: state.sortBy === "driversLicenseVerifiedAt" ? undefined : state.order,
+        })
+      : showRecent(DEFAULT_VERIFIED_WINDOW);
   const toggleOnline = () => table.setFilter("isOnline", onlineOnly ? undefined : "true");
   const togglePaused = () => table.setFilter("dispatchPaused", pausedOnly ? undefined : "true");
   const toggleRestricted = () => table.setFilter("withdrawalRestricted", restrictedOnly ? undefined : "true");
   // Clear only what the quick filters set, so a licence or dispatch filter picked in the panel survives.
   const clearQuick = () =>
     table.update({
-      driversLicenseVerified: reviewing ? undefined : state.filters.driversLicenseVerified,
+      driversLicenseVerified: reviewing || recent ? undefined : state.filters.driversLicenseVerified,
+      verifiedWithinDays: undefined,
       isOnline: onlineOnly ? undefined : state.filters.isOnline,
       dispatchPaused: pausedOnly ? undefined : state.filters.dispatchPaused,
       withdrawalRestricted: restrictedOnly ? undefined : state.filters.withdrawalRestricted,
@@ -385,6 +461,13 @@ function CouriersList() {
               active: reviewing,
               onToggle: toggleReview,
             },
+            {
+              id: "recent",
+              label: "Recently verified",
+              icon: BadgeCheck,
+              active: recent,
+              onToggle: toggleRecent,
+            },
             { id: "online", label: "Online now", icon: Wifi, active: onlineOnly, onToggle: toggleOnline },
             {
               id: "paused",
@@ -405,6 +488,12 @@ function CouriersList() {
             },
           ]}
         />
+        {recent ? (
+          <div className="col-span-2 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-ink-faint">Verified in the last</span>
+            <WindowChips value={recentWindow} onChange={showRecent} />
+          </div>
+        ) : null}
       </div>
       <div className="hidden flex-wrap items-center gap-2 md:flex">
         <span className="mr-1 text-xs font-semibold text-ink-faint">Top by</span>
@@ -418,6 +507,11 @@ function CouriersList() {
           <ShieldCheck size={13} />
           Licences to review{toReview ? ` · ${count(toReview)}` : ""}
         </Chip>
+        <Chip active={recent} onClick={toggleRecent}>
+          <BadgeCheck size={13} />
+          Recently verified
+        </Chip>
+        {recent ? <WindowChips value={recentWindow} onChange={showRecent} /> : null}
         <Chip active={onlineOnly} onClick={toggleOnline}>
           <Wifi size={13} />
           Online now
@@ -470,8 +564,8 @@ function CouriersListFallback() {
   return (
     <div className="space-y-3" aria-busy="true">
       <ChipBarSkeleton
-        chips={["w-24", "w-20", "w-36", "w-20", "w-24", "w-24"]}
-        filters={["w-36", "w-28", "w-40", "w-44"]}
+        chips={["w-24", "w-20", "w-36", "w-20", "w-24", "w-32", "w-24"]}
+        filters={["w-36", "w-36", "w-28", "w-40", "w-44"]}
       />
       <DataTableSkeleton columns={columns} mobileCard={<ProfileCardSkeleton />} />
     </div>

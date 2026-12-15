@@ -281,6 +281,8 @@ export interface State {
     nextPickupRadiusKm?: number;
     /** @default 3 */
     nextFinishWithinKm?: number;
+    /** @default false */
+    sameStoreStackingEnabled?: boolean;
     /** @default 0.6 */
     dispatchRatingWeight?: number;
     /** @default 0 */
@@ -570,6 +572,11 @@ export interface StateConfigDto {
    * @default 3
    */
   nextFinishWithinKm?: number;
+  /**
+   * Order stacking, SAME_STORE ("same store"): master switch. A rider holding an order from a store branch may take more orders from it until they have collected everything there (orders tagged with a store only)
+   * @default false
+   */
+  sameStoreStackingEnabled?: boolean;
   /**
    * Rider rating, SCORING strategy: how much a rating moves the score (score = distance + recentOrders * 0.5 - (rating - 4.0) * weight). 0 turns the rating term off
    * @min 0
@@ -2244,6 +2251,9 @@ export interface User {
   driversLicenseDoc?: string;
   /** @default "PENDING" */
   driversLicenseVerified: "APPROVE" | "DISAPPROVE" | "SUSPENDED" | "SUBMITTED" | "PENDING";
+  /** @format date-time */
+  driversLicenseVerifiedAt?: string;
+  driversLicenseVerifiedAtSource?: "APPROVAL" | "AUDIT_LOG" | "ESTIMATED";
   driversLicenseVerifiedComment?: string;
   /** @default "USER" */
   accessType: "USER" | "ADMIN";
@@ -2498,6 +2508,9 @@ export interface UserProfileResponseDto {
   driversLicenseDoc?: string;
   /** @default "PENDING" */
   driversLicenseVerified: "APPROVE" | "DISAPPROVE" | "SUSPENDED" | "SUBMITTED" | "PENDING";
+  /** @format date-time */
+  driversLicenseVerifiedAt?: string;
+  driversLicenseVerifiedAtSource?: "APPROVAL" | "AUDIT_LOG" | "ESTIMATED";
   driversLicenseVerifiedComment?: string;
   /** @default "USER" */
   accessType: "USER" | "ADMIN";
@@ -3136,6 +3149,7 @@ export interface HandoffViewDto {
 export enum OrderStackMode {
   ON_THE_WAY = "ON_THE_WAY",
   NEXT_NEARBY = "NEXT_NEARBY",
+  SAME_STORE = "SAME_STORE",
 }
 
 export interface OrderStackPosition {
@@ -3448,6 +3462,9 @@ export interface AdminUserProfileResponseDto {
   driversLicenseDoc?: string;
   /** @default "PENDING" */
   driversLicenseVerified: "APPROVE" | "DISAPPROVE" | "SUSPENDED" | "SUBMITTED" | "PENDING";
+  /** @format date-time */
+  driversLicenseVerifiedAt?: string;
+  driversLicenseVerifiedAtSource?: "APPROVAL" | "AUDIT_LOG" | "ESTIMATED";
   driversLicenseVerifiedComment?: string;
   /** @default "USER" */
   accessType: "USER" | "ADMIN";
@@ -5030,6 +5047,7 @@ export enum DispatchTierLabel {
   STORE = "STORE",
   BACKUP = "BACKUP",
   NEARBY = "NEARBY",
+  OPEN = "OPEN",
 }
 
 export interface DispatchTierDto {
@@ -5047,11 +5065,17 @@ export interface DispatchTierDto {
   /**
    * NEARBY: ring at most this many riders (default 8)
    * @min 1
-   * @max 20
+   * @max 100
    */
   max?: number;
   /** How this tier orders its riders. ELIGIBLE defaults to PRIORITY (as listed), NEARBY to nearest first */
   sortingStrategy?: "BANDS" | "SCORING" | "FAIR" | "PRIORITY";
+  /**
+   * How many of this tier's riders ring together (default 1, one at a time). Any of them may accept, first wins
+   * @min 1
+   * @max 50
+   */
+  waveSize?: number;
 }
 
 export interface RidersRequestDto {
@@ -5078,6 +5102,32 @@ export interface RidersRequestDto {
    * @max 60
    */
   ringTimeoutSeconds?: number;
+  /**
+   * Order stacking, SAME_STORE: the store branch the order is collected from, as the caller names it (for example "<storeId>:<branchId>"). A rider holding orders with the same key from the same account may take this one too, when the region allows it. Leave it out to keep the order out of same-store stacking.
+   * @maxLength 100
+   * @pattern /^[A-Za-z0-9:_-]+$/
+   * @example "64f1c0a2b3c4d5e6f7a8b9c0:main"
+   */
+  stackGroup?: string;
+  /**
+   * Order stacking, SAME_STORE, with stackGroup: true lets a rider get this order on top of one from the same store only once they are at the store (within stackAtStoreKm, or marked arrived); false (default) also while on the way, within stackWithinKm of it
+   * @default false
+   */
+  stackAtStoreOnly?: boolean;
+  /**
+   * Order stacking, SAME_STORE, with stackGroup: on the way, the rider must be within this many km of the store
+   * @min 0.2
+   * @max 20
+   * @default 3
+   */
+  stackWithinKm?: number;
+  /**
+   * Order stacking, SAME_STORE, with stackGroup: within this many km of the store counts as at the store
+   * @min 0.05
+   * @max 1
+   * @default 0.2
+   */
+  stackAtStoreKm?: number;
 }
 
 export interface ReDispatchRequestDto {
@@ -5098,6 +5148,32 @@ export interface ReDispatchRequestDto {
    * @max 60
    */
   ringTimeoutSeconds?: number;
+  /**
+   * Order stacking, SAME_STORE, as on request-riders: the store branch the order is collected from. With tiers, a search again without it takes the order out of same-store stacking.
+   * @maxLength 100
+   * @pattern /^[A-Za-z0-9:_-]+$/
+   * @example "64f1c0a2b3c4d5e6f7a8b9c0:main"
+   */
+  stackGroup?: string;
+  /**
+   * Order stacking, SAME_STORE, with stackGroup: true lets a rider get this order on top of one from the same store only once they are at the store (within stackAtStoreKm, or marked arrived); false (default) also while on the way, within stackWithinKm of it
+   * @default false
+   */
+  stackAtStoreOnly?: boolean;
+  /**
+   * Order stacking, SAME_STORE, with stackGroup: on the way, the rider must be within this many km of the store
+   * @min 0.2
+   * @max 20
+   * @default 3
+   */
+  stackWithinKm?: number;
+  /**
+   * Order stacking, SAME_STORE, with stackGroup: within this many km of the store counts as at the store
+   * @min 0.05
+   * @max 1
+   * @default 0.2
+   */
+  stackAtStoreKm?: number;
 }
 
 export interface PayRiderTripRequestDto {
@@ -11048,8 +11124,21 @@ export type AdminCreateUserData = CreateUserRequestDto;
 export interface GetUsersParams {
   /** true = accounts an admin paused withdrawals on, false = accounts that can withdraw */
   withdrawalRestricted?: "0" | "1" | "false" | "true";
-  /** For the rider list (isRider=true), sort by this field. completedDeliveries and totalEarned are lifetime rider metrics returned on each row; deliveriesAndEarnings ranks by deliveries then earnings; rating ranks by the stored average (rating.average on each row) with the review count as the tiebreaker, unrated riders last. Combine with order=DESC for a leaderboard. */
-  sortBy?: "createdAt" | "lastLoginDate" | "completedDeliveries" | "totalEarned" | "deliveriesAndEarnings" | "rating";
+  /**
+   * Riders whose licence was approved (driversLicenseVerifiedAt) in the last N days, a whole number from 1 to 365. Any other value is a 400. Pair with driversLicenseVerified=APPROVE, sortBy=driversLicenseVerifiedAt and order=DESC for a "Recently verified" list.
+   * @min 1
+   * @max 365
+   */
+  verifiedWithinDays?: number;
+  /** For the rider list (isRider=true), sort by this field. completedDeliveries and totalEarned are lifetime rider metrics returned on each row; deliveriesAndEarnings ranks by deliveries then earnings; rating ranks by the stored average (rating.average on each row) with the review count as the tiebreaker, unrated riders last; driversLicenseVerifiedAt ranks by when the licence was approved, riders without an approved licence last. Combine with order=DESC for a leaderboard. */
+  sortBy?:
+    | "createdAt"
+    | "lastLoginDate"
+    | "completedDeliveries"
+    | "totalEarned"
+    | "deliveriesAndEarnings"
+    | "rating"
+    | "driversLicenseVerifiedAt";
   /** Filter riders by licence KYC status. APPROVE = licence-approved (verified) riders. */
   driversLicenseVerified?: "APPROVE" | "DISAPPROVE" | "SUSPENDED" | "SUBMITTED" | "PENDING";
   /** Search by user email, phone, firstname, lastname, middlename, or nin. This query is case insensitive. */

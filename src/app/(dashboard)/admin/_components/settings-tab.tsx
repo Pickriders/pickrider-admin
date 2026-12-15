@@ -900,10 +900,10 @@ export function StateDrawer({
       width="lg"
       footer={
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-ink-faint">
+          <span className="min-w-0 text-xs text-ink-faint">
             {errors.length ? errors[0] : dirty ? "Unsaved changes" : "Saved"}
           </span>
-          <div className="flex gap-2">
+          <div className="flex shrink-0 gap-2">
             <Button variant="ghost" onClick={onClose}>
               Close
             </Button>
