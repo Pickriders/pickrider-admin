@@ -47,11 +47,11 @@ export function OrdersBreakdown({ current, loading }: { current?: OrderWindow; l
           <Skeleton className="h-56 w-full" />
         ) : (
           <>
-            <div className="flex items-center gap-5">
+            <div className="flex flex-col items-center gap-5 sm:flex-row xl:flex-col 2xl:flex-row">
               <div className="h-40 w-40 shrink-0">
                 <DonutChart data={types} format="count" centerValue={count(total)} centerLabel="orders" />
               </div>
-              <ul className="min-w-0 flex-1 space-y-2.5">
+              <ul className="w-full min-w-0 flex-1 space-y-2.5">
                 {(types.length ? types : [{ name: "No orders yet", value: 0, color: "hsl(var(--border))" }]).map(
                   (item) => (
                     <li key={item.name} className="flex items-center gap-2.5 text-sm">
@@ -86,8 +86,8 @@ export function OrdersBreakdown({ current, loading }: { current?: OrderWindow; l
                 {STATUS_GROUPS.map((group) => (
                   <div key={group.key} className="min-w-0">
                     <p className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted">
-                      <span className={cx("h-2 w-2 rounded-full", group.className)} />
-                      {group.label}
+                      <span className={cx("h-2 w-2 shrink-0 rounded-full", group.className)} />
+                      <span className="truncate">{group.label}</span>
                     </p>
                     <p className={cx("mt-0.5 text-lg font-black leading-none tabular-nums", group.text)}>
                       {count(statuses[group.key])}

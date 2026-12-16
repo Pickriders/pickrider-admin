@@ -108,7 +108,7 @@ function BusinessDetailInner({ businessId }: { businessId: string }) {
               {business.type ? <Badge>{BUSINESS_TYPE_LABEL[business.type] ?? business.type}</Badge> : null}
             </span>
           ) : (
-            <Skeleton className="h-9 w-64" />
+            <Skeleton className="h-9 w-64 max-w-full" />
           )
         }
         description={

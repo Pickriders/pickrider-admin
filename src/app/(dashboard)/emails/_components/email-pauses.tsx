@@ -408,7 +408,7 @@ export function EmailPauseBanner() {
                   setDismissed((prev) => ({ ...prev, [key]: true }));
                 }}
                 aria-label="Hide this notice for this session"
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-card/60 hover:text-ink"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-card/60 hover:text-ink"
               >
                 <X size={14} aria-hidden />
               </button>

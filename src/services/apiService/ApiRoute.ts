@@ -2922,14 +2922,21 @@ export namespace Api {
     export type RequestQuery = {
       /** true = accounts an admin paused withdrawals on, false = accounts that can withdraw */
       withdrawalRestricted?: "0" | "1" | "false" | "true";
-      /** For the rider list (isRider=true), sort by this field. completedDeliveries and totalEarned are lifetime rider metrics returned on each row; deliveriesAndEarnings ranks by deliveries then earnings; rating ranks by the stored average (rating.average on each row) with the review count as the tiebreaker, unrated riders last. Combine with order=DESC for a leaderboard. */
+      /**
+       * Riders whose licence was approved (driversLicenseVerifiedAt) in the last N days, a whole number from 1 to 365. Any other value is a 400. Pair with driversLicenseVerified=APPROVE, sortBy=driversLicenseVerifiedAt and order=DESC for a "Recently verified" list.
+       * @min 1
+       * @max 365
+       */
+      verifiedWithinDays?: number;
+      /** For the rider list (isRider=true), sort by this field. completedDeliveries and totalEarned are lifetime rider metrics returned on each row; deliveriesAndEarnings ranks by deliveries then earnings; rating ranks by the stored average (rating.average on each row) with the review count as the tiebreaker, unrated riders last; driversLicenseVerifiedAt ranks by when the licence was approved, riders without an approved licence last. Combine with order=DESC for a leaderboard. */
       sortBy?:
         | "createdAt"
         | "lastLoginDate"
         | "completedDeliveries"
         | "totalEarned"
         | "deliveriesAndEarnings"
-        | "rating";
+        | "rating"
+        | "driversLicenseVerifiedAt";
       /** Filter riders by licence KYC status. APPROVE = licence-approved (verified) riders. */
       driversLicenseVerified?: "APPROVE" | "DISAPPROVE" | "SUSPENDED" | "SUBMITTED" | "PENDING";
       /** Search by user email, phone, firstname, lastname, middlename, or nin. This query is case insensitive. */
