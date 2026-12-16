@@ -1745,6 +1745,23 @@ export const riderInsights = {
     apiService.adminGetRiderInsightsProfile(params({ riderId, dateRange: toDateRange(range) }) as RiderParam),
 };
 
+// ── Rider stats (admins/riders/stats) ───────────────────────────────────────────
+/**
+ * A month's top riders (Lagos time), optionally in one state: fastest, most km, most deliveries, most
+ * reliable. Card-safe by design: display names and photos, never a phone number.
+ */
+export type {
+  RiderMonthlyStatsResponseDto as RiderMonthlyStats,
+  RiderMonthlyStatEntryDto as RiderMonthlyStatEntry,
+  RiderStatsStateDto as RiderStatsState,
+} from "@/services";
+export type RiderMonthlyStatsQuery = { month?: string; stateCode?: string; minDeliveries?: number };
+
+export const riderStats = {
+  monthly: (query: RiderMonthlyStatsQuery) =>
+    apiService.adminRiderMonthlyStats(params<import("@/services").AdminRiderMonthlyStatsParams>(query)),
+};
+
 // ── Rider handoffs (admins/handoffs, admins/orders/:orderId/handoffs) ────────────
 /**
  * A rider who has picked up an order hands it to another rider (bike trouble, an accident, being

@@ -1575,6 +1575,79 @@ export interface RiderAdminInsightsResponseDto {
   lifetime: RiderLifetimeDto;
 }
 
+export interface RiderStatsStateDto {
+  code: string;
+  name: string;
+}
+
+export interface RiderMonthlyStatEntryDto {
+  /** 1 to 5 */
+  rank: number;
+  riderId: string;
+  /** "Chidi O.": first name and last initial */
+  name: string;
+  /** Photo URL, when the rider has one */
+  photo?: string;
+  /** Deliveries completed in the month */
+  deliveries: number;
+  /** Delivered distance in the month, km, one decimal */
+  distanceKm: number;
+  /** Deliveries with a pickup-to-delivery time (handed-off ones are left out) */
+  timedDeliveries: number;
+  /** Median minutes from pickup to delivery, one decimal; null without a timed delivery */
+  medianMins: number | null;
+  /** % of orders taken that were delivered, one decimal */
+  completionRate: number;
+  /** Orders the rider cancelled (created in the month) */
+  cancellations: number;
+  /** Counted "Can't make it" releases in the month */
+  releases: number;
+  /** Counted handoffs in the month */
+  handoffs: number;
+  /** Average rating given in the month, or null */
+  rating: number | null;
+  /** Ratings given in the month */
+  ratingCount: number;
+}
+
+export interface RiderMonthlyStatsResponseDto {
+  /** @example "2026-11" */
+  month: string;
+  /**
+   * First instant of the month, Lagos time
+   * @format date-time
+   */
+  from: string;
+  /**
+   * First instant of the next month, Lagos time (exclusive)
+   * @format date-time
+   */
+  to: string;
+  /** False for the current month: the numbers still move */
+  complete: boolean;
+  /** The state ranked, or null for every state */
+  stateCode: string | null;
+  /** The bar for Fastest and Most reliable */
+  minDeliveries: number;
+  /** Riders with a delivery in the month (in the state) */
+  ridersRanked: number;
+  /** Every state, for the picker */
+  states: RiderStatsStateDto[];
+  /** Lowest median pickup-to-delivery time */
+  fastest: RiderMonthlyStatEntryDto[];
+  /** Most delivered distance */
+  mostKm: RiderMonthlyStatEntryDto[];
+  /** Most deliveries */
+  mostDeliveries: RiderMonthlyStatEntryDto[];
+  /** Highest completion rate, then fewest cancellations and releases, then rating */
+  mostReliable: RiderMonthlyStatEntryDto[];
+  /**
+   * When these numbers were worked out (cached for a few minutes)
+   * @format date-time
+   */
+  generatedAt: string;
+}
+
 export enum InsightsRangePreset {
   Today = "today",
   Week = "week",
@@ -3254,6 +3327,18 @@ export interface HandoffViewDto {
   needsSupport?: boolean;
 }
 
+export interface OrderStoreInvite {
+  /** The store's name, for "Want to be a regular rider for {storeName}?" */
+  storeName: string;
+  /** Always true when present */
+  askable: true;
+  /**
+   * Until when the rider can answer (7 days after the delivery)
+   * @format date-time
+   */
+  answerBy: string;
+}
+
 /**
  * Who pays this raise of the bonus (the step above the current bonus). Default PLATFORM
  * @default "PLATFORM"
@@ -3528,6 +3613,8 @@ export interface Order {
   canHandoff?: boolean;
   /** Rider view: the live (or latest) handoff on this order involving you, or null */
   handoff?: HandoffViewDto | null;
+  /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
+  storeInvite?: OrderStoreInvite;
   /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
   dispatchBonus?: OrderDispatchBonus;
   /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
@@ -4917,6 +5004,8 @@ export interface OrderListItemResponseDto {
   canHandoff?: boolean;
   /** Rider view: the live (or latest) handoff on this order involving you, or null */
   handoff?: HandoffViewDto | null;
+  /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
+  storeInvite?: OrderStoreInvite;
   /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
   dispatchBonus?: OrderDispatchBonus;
   /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
@@ -5763,6 +5852,8 @@ export interface ForceAssignRiderResponseDto {
   canHandoff?: boolean;
   /** Rider view: the live (or latest) handoff on this order involving you, or null */
   handoff?: HandoffViewDto | null;
+  /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
+  storeInvite?: OrderStoreInvite;
   /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
   dispatchBonus?: OrderDispatchBonus;
   /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
@@ -6179,6 +6270,8 @@ export interface QueuedOrderResponseDto {
   canHandoff?: boolean;
   /** Rider view: the live (or latest) handoff on this order involving you, or null */
   handoff?: HandoffViewDto | null;
+  /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
+  storeInvite?: OrderStoreInvite;
   /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
   dispatchBonus?: OrderDispatchBonus;
   /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
@@ -6796,6 +6889,36 @@ export interface AdminReviewHandoffRequestDto {
   bonus?: HandoffBonusAction;
   /** @maxLength 300 */
   note?: string;
+}
+
+export interface StoreInterestRequestDto {
+  /** True: yes, tell the store. False: no thanks (only recorded) */
+  interested: boolean;
+}
+
+export interface StoreInterestResponseDto {
+  /** The answer is recorded (a repeat answer is a no-op) */
+  recorded: true;
+}
+
+/** added: the rider is one of the store riders now. listed: on the Interested list until they qualify */
+export enum RiderStoreInterestOutcome {
+  Added = "added",
+  Listed = "listed",
+}
+
+export interface StoreInterestOutcomeRequestDto {
+  /** The rider who said yes (the one who delivered this order) */
+  riderId: string;
+  /** added: the rider is one of the store riders now. listed: on the Interested list until they qualify */
+  outcome: RiderStoreInterestOutcome;
+}
+
+export interface StoreInterestOutcomeResponseDto {
+  /** The push went to the rider's Pickriders app */
+  delivered: boolean;
+  /** SENT, or why not: the rider was already told this outcome (ALREADY_SENT), no app signed in (NO_APP), or the push failed (FAILED). The outcome is recorded in every case but ALREADY_SENT */
+  status: "SENT" | "ALREADY_SENT" | "NO_APP" | "FAILED";
 }
 
 export interface RegisterLiveActivityTokenDto {
@@ -11292,6 +11415,29 @@ export interface AdminGetRiderInsightsProfileParams {
 
 export type AdminGetRiderInsightsProfileData = RiderAdminInsightsResponseDto;
 
+export interface AdminRiderMonthlyStatsParams {
+  /**
+   * Month in Lagos time, YYYY-MM. Default: the current month
+   * @pattern /^\d{4}-(0[1-9]|1[0-2])$/
+   * @example "2026-11"
+   */
+  month?: string;
+  /**
+   * The riders' state code (e.g. EN). Default: every state
+   * @pattern /^[A-Za-z]{2,5}$/
+   * @example "EN"
+   */
+  stateCode?: string;
+  /**
+   * Deliveries a rider needs in the month to rank on Fastest and Most reliable (1 to 100). Default 5
+   * @pattern /^\d{1,3}$/
+   * @example "5"
+   */
+  minDeliveries?: string;
+}
+
+export type AdminRiderMonthlyStatsData = RiderMonthlyStatsResponseDto;
+
 export interface GetCustomerInsightsOverviewParams {
   range?: InsightsRangePreset;
   /**
@@ -12360,6 +12506,10 @@ export type AdminDropHandoffRiderData = AdminHandoffDto;
 export type AdminRaiseHandoffBonusData = AdminHandoffDto;
 
 export type AdminReviewHandoffData = AdminHandoffDto;
+
+export type AnswerStoreInterestData = StoreInterestResponseDto;
+
+export type StoreInterestOutcomeData = StoreInterestOutcomeResponseDto;
 
 export type RegisterLiveActivityTokenData = any;
 

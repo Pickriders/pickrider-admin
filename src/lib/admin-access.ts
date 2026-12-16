@@ -42,6 +42,8 @@ const SECTION_ACCESS: Record<string, AdminRole[]> = {
   "/orders": PLATFORM_STAFF_ROLES,
   "/test-orders": PLATFORM_STAFF_ROLES,
   "/couriers": PLATFORM_STAFF_ROLES,
+  // Monthly rider rankings and their shareable cards: PlatformReadRoles on the core.
+  "/rider-stats": PLATFORM_STAFF_ROLES,
   "/vehicles": PLATFORM_STAFF_ROLES,
   "/customers": PLATFORM_STAFF_ROLES,
   "/business": PLATFORM_STAFF_ROLES,
