@@ -287,7 +287,7 @@ function FeesHero({
         </span>
       </div>
 
-      <div className="relative mt-5 grid grid-cols-3 gap-2">
+      <div className="relative mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
         <HeroFigure label="Effective rate" value={loading ? null : ratePercent(totals?.effectiveRate)} />
         <HeroFigure label="Through Paystack" value={loading ? null : nairaCompact(totals?.gross)} />
         <HeroFigure label="Fee rows" value={loading ? null : count(totals?.feeCount)} />
@@ -333,7 +333,7 @@ function KeptPanel({ data, loading, className }: { data?: ProviderFees; loading:
         <div className="mt-5 space-y-4">
           <Skeleton className="h-8 w-36" />
           <Skeleton className="h-3 w-full rounded-full" />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
           </div>
@@ -355,7 +355,7 @@ function KeptPanel({ data, loading, className }: { data?: ProviderFees; loading:
             <span className="h-full bg-danger transition-[width] duration-500" style={{ width: `${split.fees}%` }} />
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-xl bg-success-soft px-3 py-2.5">
               <p className="text-[11px] font-semibold text-success">Kept</p>
               <p className="mt-0.5 truncate text-base font-black tabular-nums text-ink">{naira(t?.kept)}</p>
@@ -702,7 +702,7 @@ function FeeDrawer({ row, onClose }: { row: ProviderFeeRow | null; onClose: () =
               </div>
               <FlowTag flow={row.flow} />
             </div>
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
               <DrawerFigure label="Gross" value={row.gross != null ? naira(row.gross, 2) : "Not found"} />
               <DrawerFigure label="Rate" value={row.effectiveRate != null ? ratePercent(row.effectiveRate) : "n/a"} />
               <DrawerFigure label="Net" value={row.gross != null ? naira(row.gross - row.fee, 2) : "n/a"} />

@@ -240,7 +240,7 @@ function DeliveryPriceView() {
             />
           ) : (
             <div className="space-y-5">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 <Verdict label="Too low" value={share(feedback.verdicts.too_low, feedbackTotal)} tone="text-warning" />
                 <Verdict label="Fair" value={share(feedback.verdicts.fair, feedbackTotal)} tone="text-brand" />
                 <Verdict label="Too high" value={share(feedback.verdicts.too_high, feedbackTotal)} tone="text-danger" />
@@ -338,8 +338,8 @@ function AreaPanel({
 
 function Verdict({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-3 text-center">
-      <p className={`text-2xl font-black tracking-tight ${tone}`}>{value}%</p>
+    <div className="rounded-xl border border-line bg-surface p-2 text-center sm:p-3">
+      <p className={`text-xl font-black tracking-tight sm:text-2xl ${tone}`}>{value}%</p>
       <p className="text-xs font-semibold text-ink-muted">{label}</p>
     </div>
   );

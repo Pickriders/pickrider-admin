@@ -213,7 +213,7 @@ export function VehicleFormDrawer({
                   type="button"
                   aria-label="Remove photo"
                   onClick={() => setPhotos((p) => p.filter((_, i) => i !== index))}
-                  className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-ink text-card opacity-0 transition-opacity group-hover:opacity-100"
+                  className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-ink text-card transition-opacity focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
                 >
                   <X size={12} />
                 </button>

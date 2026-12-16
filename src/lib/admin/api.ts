@@ -97,6 +97,10 @@ export type User = {
   bvnVerified?: boolean;
   nin?: string;
   driversLicenseVerified?: KycStatus;
+  /** When the licence became APPROVE; only set while it is approved. */
+  driversLicenseVerifiedAt?: string;
+  /** APPROVAL (stamped live), AUDIT_LOG (backfilled from the audit trail) or ESTIMATED (an upper bound). */
+  driversLicenseVerifiedAtSource?: "APPROVAL" | "AUDIT_LOG" | "ESTIMATED";
   driversLicense?: Record<string, unknown> | null;
   dispatchPaused?: boolean;
   dispatchPausedAt?: string;

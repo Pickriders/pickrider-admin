@@ -68,7 +68,7 @@ function CourierProfile({ id }: { id: string }) {
             <Skeleton className="h-20 w-20 rounded-2xl" />
             <div className="flex-1 space-y-2">
               <Skeleton className="h-5 w-48" />
-              <Skeleton className="h-3 w-72" />
+              <Skeleton className="h-3 w-72 max-w-full" />
             </div>
           </div>
         ) : (
