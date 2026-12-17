@@ -52,7 +52,15 @@ import {
 } from "./bonus-rules";
 import { MoneyInput, NumberInput, SectionTitle } from "./fields";
 import { releaseKnobErrors, releaseKnobs } from "./release-rules";
-import { anyStackingOn, stackingKnobErrors, stackingKnobs, stackingNeverApplies } from "./stacking-rules";
+import {
+  anyStackingOn,
+  STACKING_DAY_NAMES,
+  stackingDaysLabel,
+  stackingKnobErrors,
+  stackingKnobs,
+  stackingNeverApplies,
+  toggleStackingDay,
+} from "./stacking-rules";
 import { SupportEmailsInput, TestEmailButton } from "./support-emails";
 import { useCan } from "@/lib/admin/use-can";
 
@@ -1136,6 +1144,32 @@ export function StateDrawer({
               onChange={(v) => set("maxStackedOrders", Math.round(v))}
             />
           </div>
+          <fieldset className="mt-4">
+            <legend className="text-sm font-medium text-ink">Stacking days</legend>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              {stackingDaysLabel(c.stackingDays)}, Lagos time. On other days a rider holds one order at a time. Pick
+              none for every day.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Days stacking applies">
+              {STACKING_DAY_NAMES.map((name, day) => {
+                const on = c.stackingDays.includes(day);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => set("stackingDays", toggleStackingDay(c.stackingDays, day))}
+                    className={
+                      "min-h-10 min-w-12 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand " +
+                      (on ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-brand")
+                    }
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
           <div className="mb-3 mt-4">
             <Switch
               checked={c.sameStoreStackingEnabled}

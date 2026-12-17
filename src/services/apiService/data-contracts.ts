@@ -283,6 +283,7 @@ export interface State {
     nextFinishWithinKm?: number;
     /** @default false */
     sameStoreStackingEnabled?: boolean;
+    stackingDays?: number[];
     /** @default 0.6 */
     dispatchRatingWeight?: number;
     /** @default 0 */
@@ -594,6 +595,11 @@ export interface StateConfigDto {
    * @default false
    */
   sameStoreStackingEnabled?: boolean;
+  /**
+   * Order stacking: the days the stacking modes apply, 0 = Sunday ... 6 = Saturday (Lagos time). Empty means every day. Other days a rider holds one order at a time (maxActiveOrders)
+   * @example [0]
+   */
+  stackingDays?: number[];
   /**
    * Rider rating, SCORING strategy: how much a rating moves the score (score = distance + recentOrders * 0.5 - (rating - 4.0) * weight). 0 turns the rating term off
    * @min 0

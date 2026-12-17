@@ -1236,6 +1236,8 @@ export type StateConfig = {
   nextFinishWithinKm?: number;
   /** Order stacking, "same store" master switch; each store's own setting lives in the storefront admin. */
   sameStoreStackingEnabled?: boolean;
+  /** Days stacking applies, 0 = Sunday ... 6 = Saturday (Lagos time); empty = every day. */
+  stackingDays?: number[];
   maxDistanceRadius?: number;
   queueOrderByDefault?: boolean;
   locationUpdateEnabled?: boolean;
