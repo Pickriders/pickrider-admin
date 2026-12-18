@@ -1236,6 +1236,8 @@ export type StateConfig = {
   nextFinishWithinKm?: number;
   /** Order stacking, "same store" master switch; each store's own setting lives in the storefront admin. */
   sameStoreStackingEnabled?: boolean;
+  /** Days stacking applies, 0 = Sunday ... 6 = Saturday (Lagos time); empty = every day. */
+  stackingDays?: number[];
   maxDistanceRadius?: number;
   queueOrderByDefault?: boolean;
   locationUpdateEnabled?: boolean;
@@ -1747,6 +1749,23 @@ export const riderInsights = {
   achievements: (riderId: string) => apiService.adminGetRiderAchievements(riderId),
   profile: (riderId: string, range: RangeQuery) =>
     apiService.adminGetRiderInsightsProfile(params({ riderId, dateRange: toDateRange(range) }) as RiderParam),
+};
+
+// ── Rider stats (admins/riders/stats) ───────────────────────────────────────────
+/**
+ * A month's top riders (Lagos time), optionally in one state: fastest, most km, most deliveries, most
+ * reliable. Card-safe by design: display names and photos, never a phone number.
+ */
+export type {
+  RiderMonthlyStatsResponseDto as RiderMonthlyStats,
+  RiderMonthlyStatEntryDto as RiderMonthlyStatEntry,
+  RiderStatsStateDto as RiderStatsState,
+} from "@/services";
+export type RiderMonthlyStatsQuery = { month?: string; stateCode?: string; minDeliveries?: number };
+
+export const riderStats = {
+  monthly: (query: RiderMonthlyStatsQuery) =>
+    apiService.adminRiderMonthlyStats(params<import("@/services").AdminRiderMonthlyStatsParams>(query)),
 };
 
 // ── Rider handoffs (admins/handoffs, admins/orders/:orderId/handoffs) ────────────

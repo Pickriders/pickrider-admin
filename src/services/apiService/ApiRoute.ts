@@ -133,6 +133,7 @@ import {
   AdminRevokeOtherSessionsData,
   AdminRevokeSessionData,
   AdminRevokeStaffInvitationData,
+  AdminRiderMonthlyStatsData,
   AdminSecurityConfirmData,
   AdminSecurityConfirmRedirectData,
   AdminSendTestAlertEmailData,
@@ -168,6 +169,7 @@ import {
   AnnouncementAudience,
   AnnouncementOutcome,
   AnnouncementStatus,
+  AnswerStoreInterestData,
   ApplyOrderCouponData,
   ApproveDriversLicenseSubmissionData,
   AssignData,
@@ -498,6 +500,9 @@ import {
   StaffRoles,
   StartOrderData,
   StartOrderLocationData,
+  StoreInterestOutcomeData,
+  StoreInterestOutcomeRequestDto,
+  StoreInterestRequestDto,
   SubmitDriversLicenseData,
   SubmitDriversLicenseRequestDto,
   SuspendBusinessUserData,
@@ -1636,6 +1641,42 @@ export namespace Api {
     export type RequestBody = never;
     export type RequestHeaders = {};
     export type ResponseBody = AdminGetRiderInsightsProfileData;
+  }
+
+  /**
+   * No description
+   * @tags admins/riders/stats
+   * @name AdminRiderMonthlyStats
+   * @summary A month's top 5 riders (Lagos time), optionally in one state: fastest (median pickup to delivery), most km, most deliveries and most reliable
+   * @request GET:/api/v1/admins/riders/stats/monthly
+   * @secure
+   * @response `200` `AdminRiderMonthlyStatsData`
+   */
+  export namespace AdminRiderMonthlyStats {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * Month in Lagos time, YYYY-MM. Default: the current month
+       * @pattern /^\d{4}-(0[1-9]|1[0-2])$/
+       * @example "2026-11"
+       */
+      month?: string;
+      /**
+       * The riders' state code (e.g. EN). Default: every state
+       * @pattern /^[A-Za-z]{2,5}$/
+       * @example "EN"
+       */
+      stateCode?: string;
+      /**
+       * Deliveries a rider needs in the month to rank on Fastest and Most reliable (1 to 100). Default 5
+       * @pattern /^\d{1,3}$/
+       * @example "5"
+       */
+      minDeliveries?: string;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminRiderMonthlyStatsData;
   }
 
   /**
@@ -6814,6 +6855,47 @@ export namespace Api {
     export type RequestBody = AdminReviewHandoffRequestDto;
     export type RequestHeaders = {};
     export type ResponseBody = AdminReviewHandoffData;
+  }
+
+  /**
+   * No description
+   * @tags orders
+   * @name AnswerStoreInterest
+   * @summary Rider: answer "Want to be a regular rider for {store}?" on a store order you delivered (storeInvite on the order), within 7 days. One answer per store per 30 days; a repeat is a no-op. A yes goes to the store
+   * @request POST:/api/v1/orders/{orderId}/store-interest
+   * @secure
+   * @response `200` `AnswerStoreInterestData`
+   */
+  export namespace AnswerStoreInterest {
+    export type RequestParams = {
+      orderId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = StoreInterestRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AnswerStoreInterestData;
+  }
+
+  /**
+   * No description
+   * @tags orders
+   * @name StoreInterestOutcome
+   * @summary Storefront service only: what the store did with a rider's yes (added, or listed until they qualify). Sends the rider one push per outcome
+   * @request POST:/api/v1/orders/{orderId}/store-interest/outcome
+   * @secure
+   * @response `200` `StoreInterestOutcomeData`
+   */
+  export namespace StoreInterestOutcome {
+    export type RequestParams = {
+      orderId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = StoreInterestOutcomeRequestDto;
+    export type RequestHeaders = {
+      /** The shared dispatch secret */
+      "x-dispatch-secret": string;
+    };
+    export type ResponseBody = StoreInterestOutcomeData;
   }
 
   /**

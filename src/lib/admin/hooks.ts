@@ -29,6 +29,7 @@ import {
   reviews,
   riderInsights,
   riderReleases,
+  riderStats,
   security,
   settings,
   staff,
@@ -40,6 +41,7 @@ import {
   type DeveloperUsagePeriod,
   type Query,
   type RangeQuery,
+  type RiderMonthlyStatsQuery,
   type StaffInvitationFilter,
 } from "./api";
 
@@ -125,6 +127,14 @@ export const useRiderInsightsOverview = (riderId: string, range: RangeQuery) =>
     queryFn: () => riderInsights.overview(riderId, range),
     placeholderData: keepPreviousData,
     enabled: Boolean(riderId),
+  });
+/** The monthly rider ranking; the core caches it for a few minutes, so no polling. */
+export const useRiderMonthlyStats = (query: RiderMonthlyStatsQuery) =>
+  useQuery({
+    queryKey: ["rider-stats", "monthly", query],
+    queryFn: () => riderStats.monthly(query),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
   });
 export const useRiderEarnings = (riderId: string, range: RangeQuery, bucket?: "day" | "week" | "month") =>
   useQuery({

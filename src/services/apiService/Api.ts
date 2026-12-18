@@ -157,6 +157,8 @@ import {
   AdminRevokeOtherSessionsData,
   AdminRevokeSessionData,
   AdminRevokeStaffInvitationData,
+  AdminRiderMonthlyStatsData,
+  AdminRiderMonthlyStatsParams,
   AdminSecurityConfirmData,
   AdminSecurityConfirmRedirectData,
   AdminSecurityConfirmRedirectParams,
@@ -191,6 +193,7 @@ import {
   AdminVerifyDriversLicenseData,
   AnalyticsData,
   AnalyticsParams,
+  AnswerStoreInterestData,
   ApplyOrderCouponData,
   ApproveDriversLicenseSubmissionData,
   AssignData,
@@ -571,6 +574,9 @@ import {
   StaffInvitationTokenRequestDto,
   StartOrderData,
   StartOrderLocationData,
+  StoreInterestOutcomeData,
+  StoreInterestOutcomeRequestDto,
+  StoreInterestRequestDto,
   SubmitDriversLicenseData,
   SubmitDriversLicenseRequestDto,
   SuspendBusinessUserData,
@@ -1528,6 +1534,25 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
   ) =>
     this.request<AdminGetRiderInsightsProfileData, any>({
       path: `/api/v1/admins/riders/${riderId}/insights/profile`,
+      method: "GET",
+      query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/riders/stats
+   * @name AdminRiderMonthlyStats
+   * @summary A month's top 5 riders (Lagos time), optionally in one state: fastest (median pickup to delivery), most km, most deliveries and most reliable
+   * @request GET:/api/v1/admins/riders/stats/monthly
+   * @secure
+   * @response `200` `AdminRiderMonthlyStatsData`
+   */
+  adminRiderMonthlyStats = (query: AdminRiderMonthlyStatsParams, params: RequestParams = {}) =>
+    this.request<AdminRiderMonthlyStatsData, any>({
+      path: `/api/v1/admins/riders/stats/monthly`,
       method: "GET",
       query: query,
       secure: true,
@@ -6467,6 +6492,46 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
   adminReviewHandoff = (handoffId: string, data: AdminReviewHandoffRequestDto, params: RequestParams = {}) =>
     this.request<AdminReviewHandoffData, any>({
       path: `/api/v1/admins/handoffs/${handoffId}/review`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags orders
+   * @name AnswerStoreInterest
+   * @summary Rider: answer "Want to be a regular rider for {store}?" on a store order you delivered (storeInvite on the order), within 7 days. One answer per store per 30 days; a repeat is a no-op. A yes goes to the store
+   * @request POST:/api/v1/orders/{orderId}/store-interest
+   * @secure
+   * @response `200` `AnswerStoreInterestData`
+   */
+  answerStoreInterest = (orderId: string, data: StoreInterestRequestDto, params: RequestParams = {}) =>
+    this.request<AnswerStoreInterestData, any>({
+      path: `/api/v1/orders/${orderId}/store-interest`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags orders
+   * @name StoreInterestOutcome
+   * @summary Storefront service only: what the store did with a rider's yes (added, or listed until they qualify). Sends the rider one push per outcome
+   * @request POST:/api/v1/orders/{orderId}/store-interest/outcome
+   * @secure
+   * @response `200` `StoreInterestOutcomeData`
+   */
+  storeInterestOutcome = (orderId: string, data: StoreInterestOutcomeRequestDto, params: RequestParams = {}) =>
+    this.request<StoreInterestOutcomeData, any>({
+      path: `/api/v1/orders/${orderId}/store-interest/outcome`,
       method: "POST",
       body: data,
       secure: true,

@@ -106,6 +106,21 @@ describe("Sidebar collapse", () => {
     expect(container.querySelector("a[href='/emails']")?.textContent).toContain("Emails");
   });
 
+  it("links Rider stats under Operations, right after Couriers, and hides it without access", () => {
+    act(() => root.render(<Sidebar />));
+    const operations = Array.from(container.querySelectorAll("p")).find((p) => p.textContent === "Operations")
+      ?.parentElement as HTMLElement;
+    const hrefs = Array.from(operations.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    expect(hrefs.indexOf("/rider-stats")).toBe(hrefs.indexOf("/couriers") + 1);
+    expect(container.querySelector("a[href='/rider-stats']")?.textContent).toContain("Rider stats");
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    mockHidden = ["/rider-stats"];
+    act(() => root.render(<Sidebar />));
+    expect(container.querySelector("a[href='/rider-stats']")).toBeNull();
+  });
+
   it("lists Emails and Settings under System: Admin merged into Settings", () => {
     act(() => root.render(<Sidebar />));
     const system = Array.from(container.querySelectorAll("p")).find((p) => p.textContent === "System")

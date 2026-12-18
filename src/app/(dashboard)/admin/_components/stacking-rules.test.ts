@@ -1,4 +1,12 @@
-import { anyStackingOn, stackingKnobErrors, stackingKnobs, stackingNeverApplies } from "./stacking-rules";
+import {
+  anyStackingOn,
+  normalizeStackingDays,
+  stackingDaysLabel,
+  stackingKnobErrors,
+  stackingKnobs,
+  stackingNeverApplies,
+  toggleStackingDay,
+} from "./stacking-rules";
 
 describe("order stacking knobs", () => {
   const defaults = stackingKnobs({});
@@ -13,6 +21,7 @@ describe("order stacking knobs", () => {
       nextPickupRadiusKm: 2,
       nextFinishWithinKm: 3,
       sameStoreStackingEnabled: false,
+      stackingDays: [],
     });
     expect(stackingKnobErrors(defaults)).toEqual([]);
   });
@@ -109,5 +118,27 @@ describe("order stacking knobs", () => {
     expect(stackingNeverApplies({ ...defaults, nextNearbyEnabled: true, maxActiveOrders: 2 })).toBe(true);
     expect(stackingNeverApplies({ ...defaults, nextNearbyEnabled: true, maxActiveOrders: 1 })).toBe(false);
     expect(stackingNeverApplies({ ...defaults, maxActiveOrders: 2 })).toBe(false);
+  });
+});
+
+describe("stacking days", () => {
+  it("reads the saved days cleaned, and none as every day", () => {
+    expect(stackingKnobs({ stackingDays: [0] }).stackingDays).toEqual([0]);
+    expect(stackingKnobs({}).stackingDays).toEqual([]);
+    expect(normalizeStackingDays([6, 0, 0, 9, -1, 2.5])).toEqual([0, 6]);
+  });
+
+  it("toggles one day at a time, and clearing the last day means every day", () => {
+    expect(toggleStackingDay([], 0)).toEqual([0]);
+    expect(toggleStackingDay([0], 6)).toEqual([0, 6]);
+    expect(toggleStackingDay([0, 6], 0)).toEqual([6]);
+    expect(toggleStackingDay([6], 6)).toEqual([]);
+  });
+
+  it("says when stacking runs", () => {
+    expect(stackingDaysLabel([])).toBe("Every day");
+    expect(stackingDaysLabel([0])).toBe("Sundays only");
+    expect(stackingDaysLabel([6, 0])).toBe("Sun, Sat");
+    expect(stackingDaysLabel([0, 1, 2, 3, 4, 5, 6])).toBe("Every day");
   });
 });
