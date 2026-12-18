@@ -1,6 +1,6 @@
 import * as cookies from "cookies-next";
 
-import { ACTION_ROLES, can, canAccessPath, getAdminRoles } from "./admin-access";
+import { ACTION_ROLES, PLATFORM_STAFF_ROLES, can, canAccessPath, getAdminRoles } from "./admin-access";
 
 const token = (roles: string[]) => `h.${Buffer.from(JSON.stringify({ roles })).toString("base64")}.s`;
 
@@ -70,6 +70,11 @@ describe("admin-access", () => {
     expect(can("developer.manage", ["PLATFORM_FINANCE"])).toBe(false);
     expect(can("developer.manage", ["PLATFORM_OPERATION"])).toBe(true);
     expect(can("developer.manage", ["PLATFORM_MANAGER"])).toBe(true);
+  });
+
+  it("opens Rider stats to every staff role, like the core's PlatformReadRoles", () => {
+    for (const role of PLATFORM_STAFF_ROLES) expect(canAccessPath("/rider-stats", [role])).toBe(true);
+    expect(canAccessPath("/rider-stats", [])).toBe(false);
   });
 
   it("an empty role list (no token yet) does not hide buttons; the backend still guards", () => {

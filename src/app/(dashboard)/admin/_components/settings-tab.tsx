@@ -42,9 +42,25 @@ import { secondsToMinutes } from "@/lib/admin/phone";
 import { cleanSupportEmails, sameEmails, supportEmailErrors } from "@/lib/admin/support-emails";
 import { useTableState } from "@/lib/admin/url-state";
 
+import {
+  bonusKnobErrors,
+  bonusKnobs,
+  fromLagosLocal,
+  pickupBonusExample,
+  pickupBonusExpired,
+  toLagosLocal,
+} from "./bonus-rules";
 import { MoneyInput, NumberInput, SectionTitle } from "./fields";
 import { releaseKnobErrors, releaseKnobs } from "./release-rules";
-import { anyStackingOn, stackingKnobErrors, stackingKnobs, stackingNeverApplies } from "./stacking-rules";
+import {
+  anyStackingOn,
+  STACKING_DAY_NAMES,
+  stackingDaysLabel,
+  stackingKnobErrors,
+  stackingKnobs,
+  stackingNeverApplies,
+  toggleStackingDay,
+} from "./stacking-rules";
 import { SupportEmailsInput, TestEmailButton } from "./support-emails";
 import { useCan } from "@/lib/admin/use-can";
 
@@ -807,6 +823,8 @@ export function draftFromState(state: CountryState | undefined): StateDraft {
       supportEmails: cleanSupportEmails(c.supportEmails),
       // Rider releases ("Can't make it"): the core's defaults when a state has never set them.
       ...releaseKnobs(c),
+      // Delivery and pickup bonuses: the core's defaults when a state has never set them.
+      ...bonusKnobs(c),
     },
   };
 }
@@ -840,7 +858,7 @@ export function StateDrawer({
     onSuccess: () => setDirty(false),
   });
 
-  const set = <K extends keyof StateConfig>(key: K, value: NonNullable<StateConfig[K]>) => {
+  const set = <K extends keyof StateConfig>(key: K, value: Exclude<StateConfig[K], undefined>) => {
     setDraft((d) => ({ ...d, config: { ...d.config, [key]: value } }));
     setDirty(true);
   };
@@ -873,6 +891,7 @@ export function StateDrawer({
     if (c.handoffConfirmRadiusM < 1) out.push("Swap distance must be at least 1 metre.");
     if (c.handoffsPerOrder < 0 || c.handoffsPerOrder > 1) out.push("Handoffs per order must be 0 or 1.");
     out.push(...releaseKnobErrors(c));
+    out.push(...bonusKnobErrors(c));
     out.push(...supportEmailErrors(c.supportEmails));
     return out;
   }, [draft.name, c]);
@@ -894,16 +913,16 @@ export function StateDrawer({
       title={state?.name ?? "State"}
       subtitle={
         state
-          ? `${String(state.code ?? "")} · pricing, dispatch, stacking, location updates, arrival, handoff and releases`
+          ? `${String(state.code ?? "")} · pricing, dispatch, bonuses, stacking, location updates, arrival, handoff and releases`
           : undefined
       }
       width="lg"
       footer={
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-ink-faint">
+          <span className="min-w-0 text-xs text-ink-faint">
             {errors.length ? errors[0] : dirty ? "Unsaved changes" : "Saved"}
           </span>
-          <div className="flex gap-2">
+          <div className="flex shrink-0 gap-2">
             <Button variant="ghost" onClick={onClose}>
               Close
             </Button>
@@ -1036,6 +1055,77 @@ export function StateDrawer({
           </div>
 
           <SectionTitle
+            title="Delivery bonus"
+            hint="A store (or staff) may add a bonus to an order before ringing riders again. Riders see base + bonus; the rider who delivers is paid it with no commission."
+          />
+          <div className="mb-3">
+            <Switch
+              checked={c.dispatchBonusEnabled}
+              onChange={(v) => set("dispatchBonusEnabled", v)}
+              label="Stores may add a delivery bonus"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <MoneyInput
+              label="Most bonus per order"
+              hint="In total, whoever funds it"
+              kobo={c.dispatchBonusMaxAmount}
+              onChange={(v) => set("dispatchBonusMaxAmount", v)}
+            />
+          </div>
+
+          <SectionTitle
+            title="Pickup bonus"
+            hint="Each rider rung one at a time (or in a wave) is offered their own bonus for a long ride to the pickup, paid by Pickriders with no commission. Switching it off stops new offers; an amount a rider already accepted is still paid."
+          />
+          <div className="mb-3">
+            <Switch
+              checked={c.pickupBonusEnabled}
+              onChange={(v) => set("pickupBonusEnabled", v)}
+              label="Offer riders a pickup bonus"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Field
+              label="On until"
+              hint={
+                pickupBonusExpired(c)
+                  ? "This time has passed, so riders are offered nothing. Clear it or set a later time."
+                  : "Lagos time. Leave empty to keep it on"
+              }
+            >
+              <Input
+                type="datetime-local"
+                aria-label="Pickup bonus on until"
+                value={toLagosLocal(c.pickupBonusUntil)}
+                onChange={(e) => set("pickupBonusUntil", fromLagosLocal(e.target.value))}
+              />
+            </Field>
+            <NumberInput
+              label="Free distance"
+              hint="The first km to the pickup earn nothing"
+              unit="km"
+              min={0}
+              max={50}
+              step={0.5}
+              value={c.pickupBonusFreeKm}
+              onChange={(v) => set("pickupBonusFreeKm", v)}
+            />
+            <MoneyInput
+              label="Per km beyond it"
+              hint="For every started km"
+              kobo={c.pickupBonusPerKm}
+              onChange={(v) => set("pickupBonusPerKm", v)}
+            />
+            <MoneyInput
+              label="Most per rider"
+              hint={`A rider 5 km away is offered ${naira(pickupBonusExample(5, c))}`}
+              kobo={c.pickupBonusMax}
+              onChange={(v) => set("pickupBonusMax", v)}
+            />
+          </div>
+
+          <SectionTitle
             title="Stacking"
             hint={`"Max active orders per rider" stays the normal limit; stacking lets a busy rider go past it, up to the most orders below. Every mode shares that limit.`}
           />
@@ -1054,6 +1144,32 @@ export function StateDrawer({
               onChange={(v) => set("maxStackedOrders", Math.round(v))}
             />
           </div>
+          <fieldset className="mt-4">
+            <legend className="text-sm font-medium text-ink">Stacking days</legend>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              {stackingDaysLabel(c.stackingDays)}, Lagos time. On other days a rider holds one order at a time. Pick
+              none for every day.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Days stacking applies">
+              {STACKING_DAY_NAMES.map((name, day) => {
+                const on = c.stackingDays.includes(day);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => set("stackingDays", toggleStackingDay(c.stackingDays, day))}
+                    className={
+                      "min-h-10 min-w-12 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand " +
+                      (on ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-brand")
+                    }
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
           <div className="mb-3 mt-4">
             <Switch
               checked={c.sameStoreStackingEnabled}

@@ -153,6 +153,14 @@ const CASES: Case[] = [
     path: `${P}/admins/stats/users/${ID}/overview`,
     params: { all: "true" },
   },
+  // rider stats
+  {
+    name: "riderStats.monthly",
+    call: () => api.riderStats.monthly({ month: "2026-11", stateCode: "EN", minDeliveries: 5 }),
+    method: "GET",
+    path: `${P}/admins/riders/stats/monthly`,
+    params: { month: "2026-11", stateCode: "EN", minDeliveries: "5" },
+  },
   // rider insights
   {
     name: "riderInsights.overview",

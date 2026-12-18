@@ -97,6 +97,10 @@ export type User = {
   bvnVerified?: boolean;
   nin?: string;
   driversLicenseVerified?: KycStatus;
+  /** When the licence became APPROVE; only set while it is approved. */
+  driversLicenseVerifiedAt?: string;
+  /** APPROVAL (stamped live), AUDIT_LOG (backfilled from the audit trail) or ESTIMATED (an upper bound). */
+  driversLicenseVerifiedAtSource?: "APPROVAL" | "AUDIT_LOG" | "ESTIMATED";
   driversLicense?: Record<string, unknown> | null;
   dispatchPaused?: boolean;
   dispatchPausedAt?: string;
@@ -1232,6 +1236,8 @@ export type StateConfig = {
   nextFinishWithinKm?: number;
   /** Order stacking, "same store" master switch; each store's own setting lives in the storefront admin. */
   sameStoreStackingEnabled?: boolean;
+  /** Days stacking applies, 0 = Sunday ... 6 = Saturday (Lagos time); empty = every day. */
+  stackingDays?: number[];
   maxDistanceRadius?: number;
   queueOrderByDefault?: boolean;
   locationUpdateEnabled?: boolean;
@@ -1266,6 +1272,18 @@ export type StateConfig = {
   releaseDeprioritizeWeekly?: number;
   /** Seconds a frequent releaser waits behind reliable riders. */
   releaseDeprioritizeDelaySec?: number;
+  /** Delivery bonus: a store (or staff) may add a bonus to an order before ringing riders again, up to this cap (kobo). */
+  dispatchBonusEnabled?: boolean;
+  dispatchBonusMaxAmount?: number;
+  /**
+   * Pickup bonus: each rider rung one at a time or in a wave is offered min(max, ceil(km beyond freeKm) x perKm)
+   * (kobo) for the ride to the pickup. Off once pickupBonusUntil (ISO) has passed; null means no end.
+   */
+  pickupBonusEnabled?: boolean;
+  pickupBonusUntil?: string | null;
+  pickupBonusFreeKm?: number;
+  pickupBonusPerKm?: number;
+  pickupBonusMax?: number;
 };
 
 export const settingsExtra = {
@@ -1731,6 +1749,23 @@ export const riderInsights = {
   achievements: (riderId: string) => apiService.adminGetRiderAchievements(riderId),
   profile: (riderId: string, range: RangeQuery) =>
     apiService.adminGetRiderInsightsProfile(params({ riderId, dateRange: toDateRange(range) }) as RiderParam),
+};
+
+// ── Rider stats (admins/riders/stats) ───────────────────────────────────────────
+/**
+ * A month's top riders (Lagos time), optionally in one state: fastest, most km, most deliveries, most
+ * reliable. Card-safe by design: display names and photos, never a phone number.
+ */
+export type {
+  RiderMonthlyStatsResponseDto as RiderMonthlyStats,
+  RiderMonthlyStatEntryDto as RiderMonthlyStatEntry,
+  RiderStatsStateDto as RiderStatsState,
+} from "@/services";
+export type RiderMonthlyStatsQuery = { month?: string; stateCode?: string; minDeliveries?: number };
+
+export const riderStats = {
+  monthly: (query: RiderMonthlyStatsQuery) =>
+    apiService.adminRiderMonthlyStats(params<import("@/services").AdminRiderMonthlyStatsParams>(query)),
 };
 
 // ── Rider handoffs (admins/handoffs, admins/orders/:orderId/handoffs) ────────────

@@ -163,4 +163,80 @@ describe("State settings form", () => {
     expect(body.config.stackDropoffRadiusKm).toBe(3.5);
     expect(body.config.maxDistanceRadius).toBe(14);
   });
+
+  describe("delivery and pickup bonuses", () => {
+    const setValue = (input: HTMLInputElement, value: string) =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    const field = (form: HTMLFormElement, label: string) =>
+      Array.from(form.querySelectorAll<HTMLInputElement>("input")).find((input) =>
+        input.closest("label")?.textContent?.startsWith(label),
+      )!;
+    const switchNamed = (label: string) =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('button[role="switch"]')).find((b) =>
+        b.textContent?.includes(label),
+      )!;
+    const savedConfig = () => (updateState.mock.calls[0][2] as { config: Record<string, unknown> }).config;
+
+    it("shows the core's defaults (delivery bonus on, pickup bonus off) and saves them in kobo", async () => {
+      const form = open({});
+      expect(switchNamed("Stores may add a delivery bonus").getAttribute("aria-checked")).toBe("true");
+      expect(switchNamed("Offer riders a pickup bonus").getAttribute("aria-checked")).toBe("false");
+      expect(field(form, "Most bonus per order").value).toBe("3000");
+      expect(field(form, "Per km beyond it").value).toBe("200");
+      expect(field(form, "Most per rider").value).toBe("800");
+      expect(form.querySelector<HTMLInputElement>('input[type="datetime-local"]')!.value).toBe("");
+      expect(form.textContent).toContain("A rider 5 km away is offered ₦600");
+
+      act(() => switchNamed("Stores may add a delivery bonus").click());
+      await submit(form);
+      expect(savedConfig()).toMatchObject({
+        dispatchBonusEnabled: false,
+        dispatchBonusMaxAmount: 300000,
+        pickupBonusEnabled: false,
+        pickupBonusUntil: null,
+        pickupBonusFreeKm: 2,
+        pickupBonusPerKm: 20000,
+        pickupBonusMax: 80000,
+      });
+    });
+
+    it("switches the pickup bonus on until a Lagos time, edited in naira and sent in kobo", async () => {
+      const form = open({});
+      act(() => switchNamed("Offer riders a pickup bonus").click());
+      setValue(form.querySelector<HTMLInputElement>('input[type="datetime-local"]')!, "2026-12-31T23:00");
+      setValue(field(form, "Free distance"), "1.5");
+      setValue(field(form, "Per km beyond it"), "250");
+      setValue(field(form, "Most per rider"), "1000");
+      setValue(field(form, "Most bonus per order"), "5000");
+      await submit(form);
+      expect(savedConfig()).toMatchObject({
+        pickupBonusEnabled: true,
+        pickupBonusUntil: "2026-12-31T22:00:00.000Z",
+        pickupBonusFreeKm: 1.5,
+        pickupBonusPerKm: 25000,
+        pickupBonusMax: 100000,
+        dispatchBonusMaxAmount: 500000,
+      });
+    });
+
+    it("shows a saved end time in Lagos time and can clear it", async () => {
+      const form = open({ pickupBonusEnabled: true, pickupBonusUntil: "2099-01-01T08:00:00.000Z" });
+      const until = form.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+      expect(until.value).toBe("2099-01-01T09:00");
+      setValue(until, "");
+      await submit(form);
+      expect(savedConfig().pickupBonusUntil).toBeNull();
+    });
+
+    it("warns when the end time has passed, and refuses a cap the core would refuse", () => {
+      const form = open({ pickupBonusEnabled: true, pickupBonusUntil: "2020-01-01T00:00:00.000Z" });
+      expect(form.textContent).toContain("This time has passed");
+      setValue(field(form, "Most per rider"), "60000");
+      expect(saveButton().disabled).toBe(true);
+      expect(document.body.textContent).toContain("Pickup bonus cap must be between ₦0 and ₦50,000.");
+    });
+  });
 });

@@ -20,6 +20,7 @@ export type StackingKnobs = Required<
     | "nextPickupRadiusKm"
     | "nextFinishWithinKm"
     | "sameStoreStackingEnabled"
+    | "stackingDays"
   >
 >;
 
@@ -33,7 +34,33 @@ export function stackingKnobs(c: StateConfig): StackingKnobs {
     nextPickupRadiusKm: c.nextPickupRadiusKm ?? 2,
     nextFinishWithinKm: c.nextFinishWithinKm ?? 3,
     sameStoreStackingEnabled: c.sameStoreStackingEnabled ?? false,
+    stackingDays: normalizeStackingDays(c.stackingDays),
   };
+}
+
+/** Day names for the stacking day picker, in the core's numbering (0 = Sunday, Lagos time). */
+export const STACKING_DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+/** Whole days 0..6, once each, sorted. An empty list means every day. */
+export function normalizeStackingDays(days: readonly unknown[] | null | undefined): number[] {
+  if (!Array.isArray(days)) return [];
+  return [
+    ...new Set(days.filter((d): d is number => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6)),
+  ].sort((a, b) => a - b);
+}
+
+/** Adds or removes one day. Removing the last day leaves an empty list: every day. */
+export function toggleStackingDay(days: readonly number[], day: number): number[] {
+  return normalizeStackingDays(days.includes(day) ? days.filter((d) => d !== day) : [...days, day]);
+}
+
+/** "Every day", "Sundays only", or "Sat, Sun". */
+export function stackingDaysLabel(days: readonly number[]): string {
+  const clean = normalizeStackingDays(days);
+  if (clean.length === 0 || clean.length === 7) return "Every day";
+  if (clean.length === 1)
+    return `${["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"][clean[0]]} only`;
+  return clean.map((d) => STACKING_DAY_NAMES[d]).join(", ");
 }
 
 const between = (value: number, min: number, max: number) => Number.isFinite(value) && value >= min && value <= max;

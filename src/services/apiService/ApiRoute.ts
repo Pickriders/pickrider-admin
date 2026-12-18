@@ -133,6 +133,7 @@ import {
   AdminRevokeOtherSessionsData,
   AdminRevokeSessionData,
   AdminRevokeStaffInvitationData,
+  AdminRiderMonthlyStatsData,
   AdminSecurityConfirmData,
   AdminSecurityConfirmRedirectData,
   AdminSendTestAlertEmailData,
@@ -168,6 +169,7 @@ import {
   AnnouncementAudience,
   AnnouncementOutcome,
   AnnouncementStatus,
+  AnswerStoreInterestData,
   ApplyOrderCouponData,
   ApproveDriversLicenseSubmissionData,
   AssignData,
@@ -321,12 +323,15 @@ import {
   GetQueuedOrdersData,
   GetQuoteData,
   GetReviewsData,
+  GetRiderFleetEarningsSummaryData,
   GetRiderLocationsData,
   GetRiderOrderData,
   GetRiderOrderStatisticsData,
   GetRiderOrdersData,
   GetRiderReviewsData,
   GetRidersLeaderboardData,
+  GetStoreDispatchBonusData,
+  GetStoreFleetPayData,
   GetTransactionData,
   GetTransactionSummaryData,
   GetTransactionsData,
@@ -495,6 +500,9 @@ import {
   StaffRoles,
   StartOrderData,
   StartOrderLocationData,
+  StoreInterestOutcomeData,
+  StoreInterestOutcomeRequestDto,
+  StoreInterestRequestDto,
   SubmitDriversLicenseData,
   SubmitDriversLicenseRequestDto,
   SuspendBusinessUserData,
@@ -1637,6 +1645,42 @@ export namespace Api {
 
   /**
    * No description
+   * @tags admins/riders/stats
+   * @name AdminRiderMonthlyStats
+   * @summary A month's top 5 riders (Lagos time), optionally in one state: fastest (median pickup to delivery), most km, most deliveries and most reliable
+   * @request GET:/api/v1/admins/riders/stats/monthly
+   * @secure
+   * @response `200` `AdminRiderMonthlyStatsData`
+   */
+  export namespace AdminRiderMonthlyStats {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * Month in Lagos time, YYYY-MM. Default: the current month
+       * @pattern /^\d{4}-(0[1-9]|1[0-2])$/
+       * @example "2026-11"
+       */
+      month?: string;
+      /**
+       * The riders' state code (e.g. EN). Default: every state
+       * @pattern /^[A-Za-z]{2,5}$/
+       * @example "EN"
+       */
+      stateCode?: string;
+      /**
+       * Deliveries a rider needs in the month to rank on Fastest and Most reliable (1 to 100). Default 5
+       * @pattern /^\d{1,3}$/
+       * @example "5"
+       */
+      minDeliveries?: string;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminRiderMonthlyStatsData;
+  }
+
+  /**
+   * No description
    * @tags users/insights
    * @name GetCustomerInsightsOverview
    * @summary Deliveries, spend, timing, streak and top places for the range (default: this month)
@@ -2636,6 +2680,23 @@ export namespace Api {
   /**
    * No description
    * @tags users
+   * @name GetRiderFleetEarningsSummary
+   * @summary Rider: own-riders (store fleet) earnings, held until each store's payout time, in sub-units
+   * @request GET:/api/v1/users/rider/fleet-earnings/summary
+   * @secure
+   * @response `200` `GetRiderFleetEarningsSummaryData`
+   */
+  export namespace GetRiderFleetEarningsSummary {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GetRiderFleetEarningsSummaryData;
+  }
+
+  /**
+   * No description
+   * @tags users
    * @name GetUserTransaction
    * @request GET:/api/v1/users/me/transactions/{transactionId}
    * @secure
@@ -2861,14 +2922,21 @@ export namespace Api {
     export type RequestQuery = {
       /** true = accounts an admin paused withdrawals on, false = accounts that can withdraw */
       withdrawalRestricted?: "0" | "1" | "false" | "true";
-      /** For the rider list (isRider=true), sort by this field. completedDeliveries and totalEarned are lifetime rider metrics returned on each row; deliveriesAndEarnings ranks by deliveries then earnings; rating ranks by the stored average (rating.average on each row) with the review count as the tiebreaker, unrated riders last. Combine with order=DESC for a leaderboard. */
+      /**
+       * Riders whose licence was approved (driversLicenseVerifiedAt) in the last N days, a whole number from 1 to 365. Any other value is a 400. Pair with driversLicenseVerified=APPROVE, sortBy=driversLicenseVerifiedAt and order=DESC for a "Recently verified" list.
+       * @min 1
+       * @max 365
+       */
+      verifiedWithinDays?: number;
+      /** For the rider list (isRider=true), sort by this field. completedDeliveries and totalEarned are lifetime rider metrics returned on each row; deliveriesAndEarnings ranks by deliveries then earnings; rating ranks by the stored average (rating.average on each row) with the review count as the tiebreaker, unrated riders last; driversLicenseVerifiedAt ranks by when the licence was approved, riders without an approved licence last. Combine with order=DESC for a leaderboard. */
       sortBy?:
         | "createdAt"
         | "lastLoginDate"
         | "completedDeliveries"
         | "totalEarned"
         | "deliveriesAndEarnings"
-        | "rating";
+        | "rating"
+        | "driversLicenseVerifiedAt";
       /** Filter riders by licence KYC status. APPROVE = licence-approved (verified) riders. */
       driversLicenseVerified?: "APPROVE" | "DISAPPROVE" | "SUSPENDED" | "SUBMITTED" | "PENDING";
       /** Search by user email, phone, firstname, lastname, middlename, or nin. This query is case insensitive. */
@@ -5060,6 +5128,8 @@ export namespace Api {
     export type RequestHeaders = {
       "x-country-code": string;
       "x-state-code": string;
+      /** Required with `fleet` (a store's own-riders terms): only the storefront backend may send them */
+      "x-dispatch-secret"?: string;
     };
     export type ResponseBody = RequestOrderRidersData;
   }
@@ -5081,8 +5151,54 @@ export namespace Api {
     export type RequestHeaders = {
       "x-country-code": string;
       "x-state-code": string;
+      /** Required with a dispatch bonus (bonusAmount) or own-riders terms (fleet): only the storefront backend may send them */
+      "x-dispatch-secret"?: string;
     };
     export type ResponseBody = ReDispatchData;
+  }
+
+  /**
+   * No description
+   * @tags orders
+   * @name GetStoreDispatchBonus
+   * @summary Storefront service only: an order's dispatch bonus (split, paid or not) and its region's switch and cap
+   * @request GET:/api/v1/orders/{orderId}/dispatch-bonus
+   * @secure
+   * @response `200` `GetStoreDispatchBonusData`
+   */
+  export namespace GetStoreDispatchBonus {
+    export type RequestParams = {
+      orderId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {
+      /** The shared dispatch secret */
+      "x-dispatch-secret": string;
+    };
+    export type ResponseBody = GetStoreDispatchBonusData;
+  }
+
+  /**
+   * No description
+   * @tags orders
+   * @name GetStoreFleetPay
+   * @summary Storefront service only: an order's own-riders payout (applied, to whom, how much, pending, released or blocked)
+   * @request GET:/api/v1/orders/{orderId}/fleet-pay
+   * @secure
+   * @response `200` `GetStoreFleetPayData`
+   */
+  export namespace GetStoreFleetPay {
+    export type RequestParams = {
+      orderId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {
+      /** The shared dispatch secret */
+      "x-dispatch-secret": string;
+    };
+    export type ResponseBody = GetStoreFleetPayData;
   }
 
   /**
@@ -6739,6 +6855,47 @@ export namespace Api {
     export type RequestBody = AdminReviewHandoffRequestDto;
     export type RequestHeaders = {};
     export type ResponseBody = AdminReviewHandoffData;
+  }
+
+  /**
+   * No description
+   * @tags orders
+   * @name AnswerStoreInterest
+   * @summary Rider: answer "Want to be a regular rider for {store}?" on a store order you delivered (storeInvite on the order), within 7 days. One answer per store per 30 days; a repeat is a no-op. A yes goes to the store
+   * @request POST:/api/v1/orders/{orderId}/store-interest
+   * @secure
+   * @response `200` `AnswerStoreInterestData`
+   */
+  export namespace AnswerStoreInterest {
+    export type RequestParams = {
+      orderId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = StoreInterestRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AnswerStoreInterestData;
+  }
+
+  /**
+   * No description
+   * @tags orders
+   * @name StoreInterestOutcome
+   * @summary Storefront service only: what the store did with a rider's yes (added, or listed until they qualify). Sends the rider one push per outcome
+   * @request POST:/api/v1/orders/{orderId}/store-interest/outcome
+   * @secure
+   * @response `200` `StoreInterestOutcomeData`
+   */
+  export namespace StoreInterestOutcome {
+    export type RequestParams = {
+      orderId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = StoreInterestOutcomeRequestDto;
+    export type RequestHeaders = {
+      /** The shared dispatch secret */
+      "x-dispatch-secret": string;
+    };
+    export type ResponseBody = StoreInterestOutcomeData;
   }
 
   /**

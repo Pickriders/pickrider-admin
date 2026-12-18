@@ -303,7 +303,7 @@ function AlertsHub() {
                 type="button"
                 onClick={closeLinked}
                 aria-label="Close linked alert"
-                className="grid h-6 w-6 place-items-center rounded-full text-ink-faint hover:bg-surface hover:text-ink"
+                className="-my-1.5 grid h-8 w-8 place-items-center rounded-full text-ink-faint hover:bg-surface hover:text-ink"
               >
                 <X size={14} />
               </button>

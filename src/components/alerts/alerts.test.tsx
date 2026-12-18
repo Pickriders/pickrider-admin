@@ -15,6 +15,7 @@ import {
   digestTitle,
   findAlert,
   riderUnpauseHref,
+  URGENT_ALERT_TYPES,
 } from "./alert-ui";
 
 jest.mock("sonner", () => ({
@@ -72,6 +73,17 @@ describe("alert copy", () => {
     );
     expect(digestTitle("RIDER_FREQUENT_RELEASES", 3)).toBe("3 riders releasing orders often");
     expect(digestTitle("RIDER_AUTO_PAUSED", 1)).toBe("1 rider paused for too many releases");
+  });
+
+  it("labels a blocked store rider payout, offers it on the filter, and words its digest", () => {
+    expect(alertTypeLabel("FLEET_PAY_BLOCKED")).toBe("Store rider payout blocked (wallet not active)");
+    expect(ALERT_TYPE_OPTIONS).toEqual(
+      expect.arrayContaining([{ value: "FLEET_PAY_BLOCKED", label: "Store rider payout blocked (wallet not active)" }]),
+    );
+    expect(digestTitle("FLEET_PAY_BLOCKED", 1)).toBe("1 store rider payout blocked by an inactive wallet");
+    expect(digestTitle("FLEET_PAY_BLOCKED", 3)).toBe("3 store rider payouts blocked by an inactive wallet");
+    // It is not urgent: the HIGH badge, a warning toast.
+    expect(URGENT_ALERT_TYPES.has("FLEET_PAY_BLOCKED")).toBe(false);
   });
 
   it("links a paused rider alert to the rider page with the resume dialog, and nothing else", () => {

@@ -83,7 +83,7 @@ export function SupportEmailsInput({
               disabled={disabled}
               onClick={() => onChange(value.filter((e) => e !== email))}
               aria-label={`Remove ${email}`}
-              className="grid h-5 w-5 place-items-center rounded-full text-ink-faint hover:bg-card hover:text-danger disabled:cursor-not-allowed"
+              className="-my-1.5 grid h-8 w-8 place-items-center rounded-full text-ink-faint hover:bg-card hover:text-danger disabled:cursor-not-allowed sm:my-0 sm:h-5 sm:w-5"
             >
               <X size={12} />
             </button>

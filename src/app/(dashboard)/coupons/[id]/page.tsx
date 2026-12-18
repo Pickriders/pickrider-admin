@@ -105,6 +105,36 @@ const USAGE_COLUMNS: ColumnDef<CouponUsage, unknown>[] = [
   },
 ];
 
+function UsageMobileCard({ usage }: { usage: CouponUsage }) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-start justify-between gap-2">
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold text-ink">
+            {fullName(usage.user) || formatEmail(usage.user?.email) || "Unknown"}
+          </span>
+          <span className="block truncate text-[11px] text-ink-muted">
+            {usage.user?.phone || formatEmail(usage.user?.email)}
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block text-sm font-semibold text-ink">{naira(usage.discountAmount)}</span>
+          {usage.order?.totalAmountPayable != null ? (
+            <span className="block text-[11px] text-ink-muted">paid {naira(usage.order.totalAmountPayable)}</span>
+          ) : null}
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
+        <span className="font-mono font-bold text-brand-dark">
+          {usage.order ? (usage.order.orderNumber ?? usage.orderId) : "No order"}
+        </span>
+        {usage.order?.status ? <Badge tone="neutral">{usage.order.status}</Badge> : null}
+        <span className="whitespace-nowrap">{when(usage.createdAt)}</span>
+      </div>
+    </div>
+  );
+}
+
 function CouponDetail({ id }: { id: string }) {
   const { data: coupon, isPending, error, refetch } = useCoupon(id);
   const canManage = canManageCoupons(getAdminRoles());
@@ -225,6 +255,7 @@ function CouponDetail({ id }: { id: string }) {
           searchable={false}
           csvName={`coupon-${coupon.code}-redemptions`}
           rowHref={(row) => `/orders/${row.orderId}`}
+          mobileCard={(row) => <UsageMobileCard usage={row} />}
           emptyIcon={Receipt}
           emptyTitle="Not redeemed yet"
           emptyDescription="Each time a customer applies this coupon to an order it shows here."
