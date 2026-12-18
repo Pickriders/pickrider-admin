@@ -1270,6 +1270,18 @@ export type StateConfig = {
   releaseDeprioritizeWeekly?: number;
   /** Seconds a frequent releaser waits behind reliable riders. */
   releaseDeprioritizeDelaySec?: number;
+  /** Delivery bonus: a store (or staff) may add a bonus to an order before ringing riders again, up to this cap (kobo). */
+  dispatchBonusEnabled?: boolean;
+  dispatchBonusMaxAmount?: number;
+  /**
+   * Pickup bonus: each rider rung one at a time or in a wave is offered min(max, ceil(km beyond freeKm) x perKm)
+   * (kobo) for the ride to the pickup. Off once pickupBonusUntil (ISO) has passed; null means no end.
+   */
+  pickupBonusEnabled?: boolean;
+  pickupBonusUntil?: string | null;
+  pickupBonusFreeKm?: number;
+  pickupBonusPerKm?: number;
+  pickupBonusMax?: number;
 };
 
 export const settingsExtra = {

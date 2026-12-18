@@ -18,6 +18,8 @@ export const ALERT_TYPE_LABEL: Record<string, string> = {
   HANDOFF_CODE_LOCKOUT: "Handoff code lockout",
   RIDER_FREQUENT_RELEASES: "Frequent releases",
   RIDER_AUTO_PAUSED: "Rider paused",
+  // A store fleet rider's held earning can't be released into their wallet (it is suspended or disabled).
+  FLEET_PAY_BLOCKED: "Store rider payout blocked (wallet not active)",
 };
 
 /** Types whose alerts are URGENT, for digests (which carry the type only). */
@@ -47,6 +49,8 @@ export function digestTitle(type: string, count: number) {
       return `${n} rider${count === 1 ? "" : "s"} releasing orders often`;
     case "RIDER_AUTO_PAUSED":
       return `${n} rider${count === 1 ? "" : "s"} paused for too many releases`;
+    case "FLEET_PAY_BLOCKED":
+      return `${n} store rider payout${count === 1 ? "" : "s"} blocked by an inactive wallet`;
     default:
       return `${n} new ${alertTypeLabel(type).toLowerCase()} alert${count === 1 ? "" : "s"}`;
   }
