@@ -450,7 +450,7 @@ function RiderChargesDrawer({
 
 function Figure({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
-    <div className="rounded-xl bg-surface px-3 py-2.5">
+    <div className="min-w-0 rounded-xl bg-surface px-3 py-2.5">
       <p className="text-[11px] font-semibold text-ink-muted">{label}</p>
       <p className={cx("mt-0.5 truncate text-base font-black tabular-nums", tone ?? "text-ink")}>{value}</p>
     </div>

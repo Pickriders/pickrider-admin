@@ -364,19 +364,19 @@ function Reliability({ profile, loading }: { profile?: RiderInsightsProfile; loa
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-surface px-4 py-3">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Paid out</p>
-                <p className="mt-0.5 text-lg font-black text-ink">{naira(w.total)}</p>
+                <p className="mt-0.5 text-base font-black text-ink sm:text-lg">{naira(w.total)}</p>
               </div>
               <div className="rounded-xl bg-surface px-4 py-3">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Requests</p>
-                <p className="mt-0.5 text-lg font-black text-ink">{count(w.count)}</p>
+                <p className="mt-0.5 text-base font-black text-ink sm:text-lg">{count(w.count)}</p>
               </div>
               <div className="rounded-xl bg-surface px-4 py-3">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Processing</p>
-                <p className="mt-0.5 text-lg font-black text-ink">{naira(w.processing)}</p>
+                <p className="mt-0.5 text-base font-black text-ink sm:text-lg">{naira(w.processing)}</p>
               </div>
               <div className={cx("rounded-xl px-4 py-3", w.failed ? "bg-danger-soft" : "bg-surface")}>
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Failed</p>
-                <p className={cx("mt-0.5 text-lg font-black", w.failed ? "text-danger" : "text-ink")}>
+                <p className={cx("mt-0.5 text-base font-black sm:text-lg", w.failed ? "text-danger" : "text-ink")}>
                   {count(w.failed)}
                 </p>
               </div>

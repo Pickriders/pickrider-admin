@@ -208,7 +208,7 @@ function Analytics() {
           <Select
             value={metric}
             onChange={(e) => setMetric(e.target.value as MetricId)}
-            className="h-9 w-auto min-w-[12rem] text-xs"
+            className="h-9 w-36 text-xs sm:w-auto sm:min-w-[12rem]"
             aria-label="Metric"
           >
             {METRIC_IDS.map((id) => (

@@ -66,7 +66,7 @@ function Mono({ value, what }: { value: string; what: string }) {
         type="button"
         onClick={() => copy(value, what)}
         aria-label={`Copy ${what.toLowerCase()}`}
-        className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-ink-faint hover:bg-surface hover:text-ink"
+        className="-my-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-faint hover:bg-surface hover:text-ink"
       >
         <Copy size={12} />
       </button>
