@@ -30,7 +30,7 @@ jest.mock("@/lib/admin/hooks", () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { StateDrawer, draftFromState } from "./settings-tab";
+import { StateDrawer, StatesPanel, draftFromState } from "./settings-tab";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -238,5 +238,31 @@ describe("State settings form", () => {
       expect(saveButton().disabled).toBe(true);
       expect(document.body.textContent).toContain("Pickup bonus cap must be between ₦0 and ₦50,000.");
     });
+  });
+});
+
+describe("StatesPanel cards", () => {
+  const card = (config: Record<string, unknown>) => {
+    states = [state(config)];
+    act(() => root.render(<StatesPanel countryId="ng" onOpen={jest.fn()} onAdd={jest.fn()} />));
+    return host.querySelector("button[type='button'].group") as HTMLButtonElement;
+  };
+
+  it("shows name, code, price per km and minimum, and 'Standard rules' when nothing differs", () => {
+    const button = card({ basePricePerKm: 40000, minimumOrderPrice: 200000 });
+    expect(button.textContent).toContain("Lagos");
+    expect(button.textContent).toContain("LA");
+    expect(button.textContent).toContain("Per km");
+    expect(button.textContent).toContain("Minimum");
+    expect(button.textContent).toContain("Standard rules");
+  });
+
+  it("lays every tag out in one wrapping row with a tooltip each", () => {
+    const button = card({ queueOrderByDefault: true, stackingEnabled: true, stackingDays: [0], handoffEnabled: false });
+    const row = button.querySelector("[aria-label='Rules for this state']") as HTMLElement;
+    expect(row.className).toContain("flex-wrap");
+    const titled = Array.from(row.querySelectorAll("[title]")).map((el) => el.textContent);
+    expect(titled).toEqual(["Queue", "Stacking · Sun", "No handoff"]);
+    expect(button.textContent).not.toContain("Standard rules");
   });
 });

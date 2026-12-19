@@ -41,13 +41,17 @@ import {
   AdminAssignHandoffRiderRequestDto,
   AdminBulkReviewHandoffsData,
   AdminBulkReviewHandoffsRequestDto,
+  AdminCancelEmailChangeData,
   AdminCancelHandoffData,
   AdminCancelHandoffRequestDto,
   AdminCancelOrderData,
   AdminCancelOrderRequestDto,
+  AdminCancelPhoneChangeData,
   AdminChangeMyPasswordData,
   AdminClaimAlertData,
   AdminConfigData,
+  AdminConfirmEmailChangeData,
+  AdminConfirmPhoneChangeData,
   AdminCreateAnnouncementData,
   AdminCreateDeveloperIncidentData,
   AdminCreateStaffInvitationsData,
@@ -68,6 +72,7 @@ import {
   AdminGetHandoffData,
   AdminGetMessageData,
   AdminGetMyProfileData,
+  AdminGetOwnProfileData,
   AdminGetRiderAchievementsData,
   AdminGetRiderDeliveryMapData,
   AdminGetRiderEarningsSeriesData,
@@ -144,10 +149,12 @@ import {
   AdminStaffActivityData,
   AdminStaffRolesData,
   AdminStaffSummaryData,
+  AdminStartEmailChangeData,
   AdminStartHandoffData,
   AdminStartHandoffRequestDto,
   AdminStartHandoffSearchData,
   AdminStartHandoffSearchRequestDto,
+  AdminStartPhoneChangeData,
   AdminSuspendDeveloperLiveData,
   AdminSuspendDeveloperTeamData,
   AdminTestAlertEmailRequestDto,
@@ -159,6 +166,7 @@ import {
   AdminUpdateMyAddressesData,
   AdminUpdateMyPhotoData,
   AdminUpdateOrderStatusRequestDto,
+  AdminUpdateOwnNameData,
   AdminUpdateSettlementAccountData,
   AdminUpdateStaffInvitationData,
   AdminUpdateStaffRolesData,
@@ -201,6 +209,7 @@ import {
   CompleteLocationRequestDto,
   CompleteOrderData,
   CompleteOrderLocationData,
+  ConfirmAdminContactChangeRequestDto,
   ConfirmExternalPaymentByReferenceData,
   CouponLifecycle,
   CouponType,
@@ -498,6 +507,8 @@ import {
   SetWithdrawalPinDto,
   StaffInvitationTokenRequestDto,
   StaffRoles,
+  StartAdminEmailChangeRequestDto,
+  StartAdminPhoneChangeRequestDto,
   StartOrderData,
   StartOrderLocationData,
   StoreInterestOutcomeData,
@@ -522,6 +533,7 @@ import {
   UnlocksData,
   UnsuspendBusinessUserData,
   UpdateAddressesRequestDto,
+  UpdateAdminNameRequestDto,
   UpdateAdminPreferencesData,
   UpdateAdminPreferencesRequestDto,
   UpdateAnnouncementRequestDto,
@@ -3363,6 +3375,146 @@ export namespace Api {
 
   /**
    * No description
+   * @tags admins/profile
+   * @name AdminGetOwnProfile
+   * @summary Your own name, email and phone, with any change waiting for its code
+   * @request GET:/api/v1/admins/profile
+   * @secure
+   * @response `200` `AdminGetOwnProfileData`
+   */
+  export namespace AdminGetOwnProfile {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminGetOwnProfileData;
+  }
+
+  /**
+   * No description
+   * @tags admins/profile
+   * @name AdminUpdateOwnName
+   * @summary Change your own first and last name
+   * @request PATCH:/api/v1/admins/profile/name
+   * @secure
+   * @response `200` `AdminUpdateOwnNameData`
+   */
+  export namespace AdminUpdateOwnName {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = UpdateAdminNameRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminUpdateOwnNameData;
+  }
+
+  /**
+   * No description
+   * @tags admins/profile
+   * @name AdminStartEmailChange
+   * @summary Start changing your email: your password, then a code sent to the new address
+   * @request POST:/api/v1/admins/profile/email
+   * @secure
+   * @response `200` `AdminStartEmailChangeData`
+   * @response `201` `AdminContactChangeStartedResponseDto`
+   */
+  export namespace AdminStartEmailChange {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = StartAdminEmailChangeRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminStartEmailChangeData;
+  }
+
+  /**
+   * No description
+   * @tags admins/profile
+   * @name AdminCancelEmailChange
+   * @summary Drop an email change that is waiting for its code
+   * @request DELETE:/api/v1/admins/profile/email
+   * @secure
+   * @response `200` `AdminCancelEmailChangeData`
+   */
+  export namespace AdminCancelEmailChange {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminCancelEmailChangeData;
+  }
+
+  /**
+   * No description
+   * @tags admins/profile
+   * @name AdminConfirmEmailChange
+   * @summary Finish changing your email with the code sent to the new address
+   * @request POST:/api/v1/admins/profile/email/confirm
+   * @secure
+   * @response `200` `AdminConfirmEmailChangeData`
+   * @response `201` `AdminProfileResponseDto`
+   */
+  export namespace AdminConfirmEmailChange {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = ConfirmAdminContactChangeRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminConfirmEmailChangeData;
+  }
+
+  /**
+   * No description
+   * @tags admins/profile
+   * @name AdminStartPhoneChange
+   * @summary Start changing your phone: your password, then a code texted to the new number
+   * @request POST:/api/v1/admins/profile/phone
+   * @secure
+   * @response `200` `AdminStartPhoneChangeData`
+   * @response `201` `AdminContactChangeStartedResponseDto`
+   */
+  export namespace AdminStartPhoneChange {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = StartAdminPhoneChangeRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminStartPhoneChangeData;
+  }
+
+  /**
+   * No description
+   * @tags admins/profile
+   * @name AdminCancelPhoneChange
+   * @summary Drop a phone change that is waiting for its code
+   * @request DELETE:/api/v1/admins/profile/phone
+   * @secure
+   * @response `200` `AdminCancelPhoneChangeData`
+   */
+  export namespace AdminCancelPhoneChange {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminCancelPhoneChangeData;
+  }
+
+  /**
+   * No description
+   * @tags admins/profile
+   * @name AdminConfirmPhoneChange
+   * @summary Finish changing your phone with the code texted to the new number
+   * @request POST:/api/v1/admins/profile/phone/confirm
+   * @secure
+   * @response `200` `AdminConfirmPhoneChangeData`
+   * @response `201` `AdminProfileResponseDto`
+   */
+  export namespace AdminConfirmPhoneChange {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = ConfirmAdminContactChangeRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminConfirmPhoneChangeData;
+  }
+
+  /**
+   * No description
    * @tags wallets
    * @name CreateWallet
    * @request POST:/api/v1/wallets
@@ -5018,9 +5170,11 @@ export namespace Api {
    * No description
    * @tags orders
    * @name CreateBulkOrder
+   * @summary Create a bulk order: several pickups, one drop-off. With channel VENDOR_STOREFRONT (Pickriders services only, x-dispatch-secret required) it is a multi-store run of 2 to 3 stores, each pickup carrying an optional externalRef and vendorId; the response lists pickups[] as { locationId, externalRef?, vendorId? }
    * @request POST:/api/v1/orders/bulk
    * @secure
-   * @response `201` `CreateBulkOrderData`
+   * @response `200` `CreateBulkOrderData`
+   * @response `201` `Order`
    */
   export namespace CreateBulkOrder {
     export type RequestParams = {};
@@ -5029,6 +5183,8 @@ export namespace Api {
     export type RequestHeaders = {
       "x-country-code": string;
       "x-state-code": string;
+      /** The shared dispatch secret: required with channel VENDOR_STOREFRONT */
+      "x-dispatch-secret"?: string;
     };
     export type ResponseBody = CreateBulkOrderData;
   }

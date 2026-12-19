@@ -42,13 +42,17 @@ import {
   AdminAssignHandoffRiderRequestDto,
   AdminBulkReviewHandoffsData,
   AdminBulkReviewHandoffsRequestDto,
+  AdminCancelEmailChangeData,
   AdminCancelHandoffData,
   AdminCancelHandoffRequestDto,
   AdminCancelOrderData,
   AdminCancelOrderRequestDto,
+  AdminCancelPhoneChangeData,
   AdminChangeMyPasswordData,
   AdminClaimAlertData,
   AdminConfigData,
+  AdminConfirmEmailChangeData,
+  AdminConfirmPhoneChangeData,
   AdminCreateAnnouncementData,
   AdminCreateDeveloperIncidentData,
   AdminCreateStaffInvitationsData,
@@ -70,6 +74,7 @@ import {
   AdminGetHandoffData,
   AdminGetMessageData,
   AdminGetMyProfileData,
+  AdminGetOwnProfileData,
   AdminGetRiderAchievementsData,
   AdminGetRiderDeliveryMapData,
   AdminGetRiderDeliveryMapParams,
@@ -170,10 +175,12 @@ import {
   AdminStaffActivityData,
   AdminStaffRolesData,
   AdminStaffSummaryData,
+  AdminStartEmailChangeData,
   AdminStartHandoffData,
   AdminStartHandoffRequestDto,
   AdminStartHandoffSearchData,
   AdminStartHandoffSearchRequestDto,
+  AdminStartPhoneChangeData,
   AdminSuspendDeveloperLiveData,
   AdminSuspendDeveloperTeamData,
   AdminTestAlertEmailRequestDto,
@@ -185,6 +192,7 @@ import {
   AdminUpdateMyAddressesData,
   AdminUpdateMyPhotoData,
   AdminUpdateOrderStatusRequestDto,
+  AdminUpdateOwnNameData,
   AdminUpdateSettlementAccountData,
   AdminUpdateStaffInvitationData,
   AdminUpdateStaffRolesData,
@@ -228,6 +236,7 @@ import {
   CompleteLocationRequestDto,
   CompleteOrderData,
   CompleteOrderLocationData,
+  ConfirmAdminContactChangeRequestDto,
   ConfirmExternalPaymentByReferenceData,
   ConfirmExternalPaymentByReferenceParams,
   CouponsSummaryData,
@@ -572,6 +581,8 @@ import {
   SetPinData,
   SetWithdrawalPinDto,
   StaffInvitationTokenRequestDto,
+  StartAdminEmailChangeRequestDto,
+  StartAdminPhoneChangeRequestDto,
   StartOrderData,
   StartOrderLocationData,
   StoreInterestOutcomeData,
@@ -599,6 +610,7 @@ import {
   UnlocksParams,
   UnsuspendBusinessUserData,
   UpdateAddressesRequestDto,
+  UpdateAdminNameRequestDto,
   UpdateAdminPreferencesData,
   UpdateAdminPreferencesRequestDto,
   UpdateAnnouncementRequestDto,
@@ -3236,6 +3248,164 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
   /**
    * No description
    *
+   * @tags admins/profile
+   * @name AdminGetOwnProfile
+   * @summary Your own name, email and phone, with any change waiting for its code
+   * @request GET:/api/v1/admins/profile
+   * @secure
+   * @response `200` `AdminGetOwnProfileData`
+   */
+  adminGetOwnProfile = (params: RequestParams = {}) =>
+    this.request<AdminGetOwnProfileData, any>({
+      path: `/api/v1/admins/profile`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminUpdateOwnName
+   * @summary Change your own first and last name
+   * @request PATCH:/api/v1/admins/profile/name
+   * @secure
+   * @response `200` `AdminUpdateOwnNameData`
+   */
+  adminUpdateOwnName = (data: UpdateAdminNameRequestDto, params: RequestParams = {}) =>
+    this.request<AdminUpdateOwnNameData, any>({
+      path: `/api/v1/admins/profile/name`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminStartEmailChange
+   * @summary Start changing your email: your password, then a code sent to the new address
+   * @request POST:/api/v1/admins/profile/email
+   * @secure
+   * @response `200` `AdminStartEmailChangeData`
+   * @response `201` `AdminContactChangeStartedResponseDto`
+   */
+  adminStartEmailChange = (data: StartAdminEmailChangeRequestDto, params: RequestParams = {}) =>
+    this.request<AdminStartEmailChangeData, any>({
+      path: `/api/v1/admins/profile/email`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminCancelEmailChange
+   * @summary Drop an email change that is waiting for its code
+   * @request DELETE:/api/v1/admins/profile/email
+   * @secure
+   * @response `200` `AdminCancelEmailChangeData`
+   */
+  adminCancelEmailChange = (params: RequestParams = {}) =>
+    this.request<AdminCancelEmailChangeData, any>({
+      path: `/api/v1/admins/profile/email`,
+      method: "DELETE",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminConfirmEmailChange
+   * @summary Finish changing your email with the code sent to the new address
+   * @request POST:/api/v1/admins/profile/email/confirm
+   * @secure
+   * @response `200` `AdminConfirmEmailChangeData`
+   * @response `201` `AdminProfileResponseDto`
+   */
+  adminConfirmEmailChange = (data: ConfirmAdminContactChangeRequestDto, params: RequestParams = {}) =>
+    this.request<AdminConfirmEmailChangeData, any>({
+      path: `/api/v1/admins/profile/email/confirm`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminStartPhoneChange
+   * @summary Start changing your phone: your password, then a code texted to the new number
+   * @request POST:/api/v1/admins/profile/phone
+   * @secure
+   * @response `200` `AdminStartPhoneChangeData`
+   * @response `201` `AdminContactChangeStartedResponseDto`
+   */
+  adminStartPhoneChange = (data: StartAdminPhoneChangeRequestDto, params: RequestParams = {}) =>
+    this.request<AdminStartPhoneChangeData, any>({
+      path: `/api/v1/admins/profile/phone`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminCancelPhoneChange
+   * @summary Drop a phone change that is waiting for its code
+   * @request DELETE:/api/v1/admins/profile/phone
+   * @secure
+   * @response `200` `AdminCancelPhoneChangeData`
+   */
+  adminCancelPhoneChange = (params: RequestParams = {}) =>
+    this.request<AdminCancelPhoneChangeData, any>({
+      path: `/api/v1/admins/profile/phone`,
+      method: "DELETE",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/profile
+   * @name AdminConfirmPhoneChange
+   * @summary Finish changing your phone with the code texted to the new number
+   * @request POST:/api/v1/admins/profile/phone/confirm
+   * @secure
+   * @response `200` `AdminConfirmPhoneChangeData`
+   * @response `201` `AdminProfileResponseDto`
+   */
+  adminConfirmPhoneChange = (data: ConfirmAdminContactChangeRequestDto, params: RequestParams = {}) =>
+    this.request<AdminConfirmPhoneChangeData, any>({
+      path: `/api/v1/admins/profile/phone/confirm`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
    * @tags wallets
    * @name CreateWallet
    * @request POST:/api/v1/wallets
@@ -4784,9 +4954,11 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
    *
    * @tags orders
    * @name CreateBulkOrder
+   * @summary Create a bulk order: several pickups, one drop-off. With channel VENDOR_STOREFRONT (Pickriders services only, x-dispatch-secret required) it is a multi-store run of 2 to 3 stores, each pickup carrying an optional externalRef and vendorId; the response lists pickups[] as { locationId, externalRef?, vendorId? }
    * @request POST:/api/v1/orders/bulk
    * @secure
-   * @response `201` `CreateBulkOrderData`
+   * @response `200` `CreateBulkOrderData`
+   * @response `201` `Order`
    */
   createBulkOrder = (data: CreateBulkOrderDto, params: RequestParams = {}) =>
     this.request<CreateBulkOrderData, any>({

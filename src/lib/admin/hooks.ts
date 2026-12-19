@@ -199,6 +199,8 @@ export function useMarkSeen(key: "messagingFailures" | "transactionFailures", en
   }, [key, enabled, client]);
 }
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: me.get, staleTime: 5 * 60_000 });
+/** Settings, Profile: own name, email, phone and any change waiting for its code. */
+export const useOwnProfile = () => useQuery({ queryKey: ["me", "profile"], queryFn: me.profile, staleTime: 30_000 });
 
 // Settings, Security tab: the authenticator and the sessions of the signed-in admin.
 export const useMfaStatus = (enabled = true) =>

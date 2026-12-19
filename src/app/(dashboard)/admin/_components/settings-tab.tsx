@@ -53,7 +53,6 @@ import {
 import { MoneyInput, NumberInput, SectionTitle } from "./fields";
 import { releaseKnobErrors, releaseKnobs } from "./release-rules";
 import {
-  anyStackingOn,
   STACKING_DAY_NAMES,
   stackingDaysLabel,
   stackingKnobErrors,
@@ -61,6 +60,7 @@ import {
   stackingNeverApplies,
   toggleStackingDay,
 } from "./stacking-rules";
+import { stateCardTags } from "./state-card-tags";
 import { SupportEmailsInput, TestEmailButton } from "./support-emails";
 import { useCan } from "@/lib/admin/use-can";
 
@@ -616,7 +616,7 @@ function AddCountryDrawer({
 
 // ── States ────────────────────────────────────────────────────────────────────
 
-function StatesPanel({
+export function StatesPanel({
   countryId,
   onOpen,
   onAdd,
@@ -643,8 +643,8 @@ function StatesPanel({
           <ErrorState message={errorMessage(states.error)} onRetry={() => void states.refetch()} />
         ) : states.isLoading ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-[148px] w-full rounded-2xl" />
+            <Skeleton className="h-[148px] w-full rounded-2xl" />
           </div>
         ) : !list.length ? (
           <EmptyState
@@ -657,28 +657,59 @@ function StatesPanel({
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {list.map((state) => {
               const config = (state.config ?? {}) as StateConfig;
+              const tags = stateCardTags(config);
               return (
                 <button
                   key={state._id}
                   type="button"
                   onClick={() => onOpen(state._id)}
-                  className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-card"
+                  className="group flex h-full flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-left transition hover:border-line-strong hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
                 >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-dark">
-                    <MapPin size={16} />
+                  <span className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-dark">
+                      <MapPin size={17} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-bold leading-5 text-ink">{state.name}</span>
+                      <span className="mt-0.5 inline-block rounded-md bg-card px-1.5 font-mono text-[10px] font-semibold uppercase leading-4 tracking-wider text-ink-muted ring-1 ring-line">
+                        {String(state.code ?? "")}
+                      </span>
+                    </span>
+                    <ChevronRight
+                      size={16}
+                      className="shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink-muted"
+                    />
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-ink">{state.name}</span>
-                    <span className="block truncate text-[11px] text-ink-muted">
-                      {String(state.code ?? "")} · {naira(config.basePricePerKm)}/km · min{" "}
-                      {naira(config.minimumOrderPrice)}
+                  <span className="grid grid-cols-2 gap-2">
+                    <span className="rounded-lg bg-card px-2.5 py-1.5 ring-1 ring-line/60">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
+                        Per km
+                      </span>
+                      <span className="block text-[13px] font-bold tabular-nums text-ink">
+                        {naira(config.basePricePerKm)}
+                      </span>
+                    </span>
+                    <span className="rounded-lg bg-card px-2.5 py-1.5 ring-1 ring-line/60">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
+                        Minimum
+                      </span>
+                      <span className="block text-[13px] font-bold tabular-nums text-ink">
+                        {naira(config.minimumOrderPrice)}
+                      </span>
                     </span>
                   </span>
-                  <span className="flex flex-col items-end gap-1">
-                    {config.queueOrderByDefault ? <Badge tone="info">Queue</Badge> : null}
-                    {anyStackingOn(config) ? <Badge tone="info">Stacking</Badge> : null}
-                    {config.handoffEnabled === false ? <Badge tone="neutral">No handoff</Badge> : null}
-                    <ChevronRight size={14} className="text-ink-faint" />
+                  <span className="mt-auto flex min-h-5 flex-wrap gap-1.5" aria-label="Rules for this state">
+                    {tags.length ? (
+                      tags.map((tag) => (
+                        <span key={tag.key} title={tag.title}>
+                          <Badge tone={tag.kind === "on" ? "brand" : "neutral"} dot>
+                            {tag.label}
+                          </Badge>
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-[11px] leading-5 text-ink-faint">Standard rules</span>
+                    )}
                   </span>
                 </button>
               );

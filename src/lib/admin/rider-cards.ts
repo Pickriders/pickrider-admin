@@ -12,6 +12,8 @@
  * phone number.
  */
 
+import { LOGO_BOX, LOGO_MARK_PATH, LOGO_WORDMARK_PATH } from "./pickriders-logo";
+
 export type RiderCategory = "fastest" | "mostKm" | "mostDeliveries" | "mostReliable";
 
 export const RIDER_CATEGORIES: RiderCategory[] = ["fastest", "mostKm", "mostDeliveries", "mostReliable"];
@@ -206,6 +208,12 @@ export type CardCanvas = Pick<
   | "lineTo"
   | "quadraticCurveTo"
   | "closePath"
+  | "rect"
+  | "translate"
+  | "scale"
+  | "globalAlpha"
+  | "createRadialGradient"
+  | "createLinearGradient"
 >;
 export type CardPhotos = Map<string, CanvasImageSource>;
 
@@ -259,40 +267,122 @@ function avatar(ctx: CardCanvas, entry: CardEntry, photos: CardPhotos, cx: numbe
   ctx.restore();
 }
 
+let logoPaths: { maker: typeof Path2D; mark: Path2D; word: Path2D } | null = null;
+/** The logo as canvas paths, made once; null where the canvas has no Path2D (tests, very old browsers). */
+function logoShapes() {
+  if (typeof Path2D === "undefined") return null;
+  if (logoPaths?.maker !== Path2D) {
+    logoPaths = { maker: Path2D, mark: new Path2D(LOGO_MARK_PATH), word: new Path2D(LOGO_WORDMARK_PATH) };
+  }
+  return logoPaths;
+}
+
+/**
+ * Draws the Pickriders logo with its top-left corner at (x, y), `height` pixels tall: the helmet mark,
+ * and beside it the wordmark unless `markOnly`. Returns the width drawn. Without Path2D it writes the
+ * name in the card's typeface instead, so a card is never left unbranded.
+ */
+export function drawLogo(
+  ctx: CardCanvas,
+  x: number,
+  y: number,
+  height: number,
+  colors: { mark: string; word?: string },
+  markOnly = false,
+): number {
+  const scale = height / LOGO_BOX.height;
+  const shapes = logoShapes();
+  if (!shapes) {
+    ctx.fillStyle = colors.word ?? colors.mark;
+    ctx.font = `800 ${Math.round(height * 0.72)}px ${FONT}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    const label = markOnly ? "P" : "pickriders";
+    ctx.fillText(label, x, y + height / 2);
+    return ctx.measureText(label).width;
+  }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = colors.mark;
+  ctx.fill(shapes.mark);
+  if (!markOnly) {
+    ctx.fillStyle = colors.word ?? colors.mark;
+    ctx.fill(shapes.word);
+  }
+  ctx.restore();
+  return (markOnly ? LOGO_BOX.markWidth : LOGO_BOX.width) * scale;
+}
+
+const HEADER_HEIGHT = 432;
+const FOOTER_HEIGHT = 120;
+
 function header(ctx: CardCanvas, kicker: string, title: string, subtitle: string) {
   ctx.fillStyle = COLORS.plum;
-  ctx.fillRect(0, 0, CARD_WIDTH, 420);
-  // A teal band along the bottom of the header.
-  ctx.fillStyle = COLORS.teal;
-  ctx.fillRect(0, 404, CARD_WIDTH, 16);
+  ctx.fillRect(0, 0, CARD_WIDTH, HEADER_HEIGHT);
+
+  // Everything decorative stays inside the header.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, CARD_WIDTH, HEADER_HEIGHT);
+  ctx.clip();
+  // A soft teal light from the top right corner.
+  const glow = ctx.createRadialGradient(CARD_WIDTH - 140, 30, 0, CARD_WIDTH - 140, 30, 620);
+  glow.addColorStop(0, "rgba(63, 164, 159, 0.42)");
+  glow.addColorStop(0.55, "rgba(63, 164, 159, 0.10)");
+  glow.addColorStop(1, "rgba(63, 164, 159, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, CARD_WIDTH, HEADER_HEIGHT);
+  // The helmet, large and faint, running off the right edge.
+  ctx.globalAlpha = 0.09;
+  drawLogo(ctx, CARD_WIDTH - 330, 40, 520, { mark: COLORS.white }, true);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // The lockup: teal helmet, white wordmark.
+  drawLogo(ctx, 80, 66, 72, { mark: COLORS.teal, word: COLORS.white });
 
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = COLORS.teal;
-  ctx.font = `800 44px ${FONT}`;
-  ctx.fillText("pickriders", 80, 120);
-
-  ctx.fillStyle = COLORS.tealSoft;
-  ctx.font = `600 34px ${FONT}`;
-  ctx.fillText(fitText(ctx, kicker.toUpperCase(), CARD_WIDTH - 160), 80, 210);
+  ctx.font = `700 30px ${FONT}`;
+  ctx.fillText(fitText(ctx, kicker.toUpperCase(), CARD_WIDTH - 160), 80, 232);
 
   ctx.fillStyle = COLORS.white;
   ctx.font = `800 76px ${FONT}`;
-  ctx.fillText(fitText(ctx, title, CARD_WIDTH - 160), 80, 300);
+  ctx.fillText(fitText(ctx, title, CARD_WIDTH - 160), 80, 314);
 
   ctx.fillStyle = COLORS.tealSoft;
   ctx.font = `500 32px ${FONT}`;
-  ctx.fillText(fitText(ctx, subtitle, CARD_WIDTH - 160), 80, 360);
+  ctx.fillText(fitText(ctx, subtitle, CARD_WIDTH - 160), 80, 370);
+
+  // A teal rule closing the header, brighter at the left.
+  const band = ctx.createLinearGradient(0, 0, CARD_WIDTH, 0);
+  band.addColorStop(0, COLORS.teal);
+  band.addColorStop(1, COLORS.tealDark);
+  ctx.fillStyle = band;
+  ctx.fillRect(0, HEADER_HEIGHT - 12, CARD_WIDTH, 12);
 }
 
 function footer(ctx: CardCanvas) {
-  ctx.fillStyle = COLORS.tealSoft;
-  ctx.fillRect(0, CARD_HEIGHT - 110, CARD_WIDTH, 110);
-  ctx.fillStyle = COLORS.tealDark;
+  const top = CARD_HEIGHT - FOOTER_HEIGHT;
+  ctx.fillStyle = COLORS.plum;
+  ctx.fillRect(0, top, CARD_WIDTH, FOOTER_HEIGHT);
+
+  const text = "Thank you for riding with Pickriders";
   ctx.font = `700 30px ${FONT}`;
-  ctx.textAlign = "center";
+  const textWidth = ctx.measureText(text).width;
+  const markHeight = 44;
+  const markWidth = (LOGO_BOX.markWidth / LOGO_BOX.height) * markHeight;
+  const gap = 20;
+  const left = (CARD_WIDTH - (markWidth + gap + textWidth)) / 2;
+  drawLogo(ctx, left, top + (FOOTER_HEIGHT - markHeight) / 2, markHeight, { mark: COLORS.teal }, true);
+
+  ctx.fillStyle = COLORS.white;
+  ctx.font = `700 30px ${FONT}`;
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("Thank you for riding with Pickriders", CARD_WIDTH / 2, CARD_HEIGHT - 55);
+  ctx.fillText(text, left + markWidth + gap, top + FOOTER_HEIGHT / 2 + 2);
 }
 
 const where = (month: string, stateName?: string | null) => [monthLabel(month), stateName || "All states"].join(", ");
@@ -305,8 +395,8 @@ export function drawCategoryCard(ctx: CardCanvas, input: CategoryCardInput, phot
   header(ctx, where(input.month, input.stateName), meta.title, meta.blurb);
 
   const rows = input.entries.slice(0, 5);
-  const top = 470;
-  const rowHeight = 150;
+  const top = 476;
+  const rowHeight = 148;
   rows.forEach((entry, index) => {
     const y = top + index * rowHeight;
     roundedRect(ctx, 60, y, CARD_WIDTH - 120, rowHeight - 20, 28);
@@ -366,6 +456,15 @@ export function drawRiderCard(
   const title = entry.rank === 1 ? meta.singular : `#${entry.rank} ${meta.label.toLowerCase()}`;
   header(ctx, where(input.month, input.stateName), title, meta.blurb);
 
+  // A teal ring with a white gap around the photo.
+  ctx.fillStyle = COLORS.teal;
+  ctx.beginPath();
+  ctx.arc(CARD_WIDTH / 2, 640, 186, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = COLORS.white;
+  ctx.beginPath();
+  ctx.arc(CARD_WIDTH / 2, 640, 178, 0, Math.PI * 2);
+  ctx.fill();
   avatar(ctx, entry, photos, CARD_WIDTH / 2, 640, 170);
   ctx.fillStyle = entry.rank === 1 ? COLORS.gold : COLORS.teal;
   ctx.beginPath();
