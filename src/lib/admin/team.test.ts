@@ -92,6 +92,33 @@ describe("invitations", () => {
 });
 
 describe("activitySentence", () => {
+  it("says when a member changed their own name, email or phone (never the phone number itself)", () => {
+    expect(
+      activitySentence({
+        action: "x",
+        direction: "BY",
+        event: "admin.name_changed",
+        after: { firstname: "Adaeze", lastname: "Obi" },
+      }),
+    ).toBe("Changed their name to Adaeze Obi");
+    expect(
+      activitySentence({
+        action: "x",
+        direction: "BY",
+        event: "admin.email_changed",
+        after: { email: "new@pickriders.com" },
+      }),
+    ).toBe("Changed their email to new@pickriders.com");
+    expect(
+      activitySentence({
+        action: "x",
+        direction: "BY",
+        event: "admin.phone_changed",
+        after: { phone: "2348032222222" },
+      }),
+    ).toBe("Changed their phone number");
+  });
+
   it("says what was done to the member, and by whom", () => {
     expect(
       activitySentence({

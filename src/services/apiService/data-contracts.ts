@@ -3152,6 +3152,10 @@ export interface OrderLocation {
   isOrigin: boolean;
   /** @default false */
   isDestination: boolean;
+  /** Storefront multi-store run: the store's own order id for this pickup (the caller's reference) */
+  externalRef?: string;
+  /** Storefront multi-store run: the store's Pickriders user id */
+  vendorId?: string;
   locationChangeLocked?: boolean;
   _id: string;
   /** @format date-time */
@@ -3349,6 +3353,15 @@ export interface OrderStoreInvite {
    * @format date-time
    */
   answerBy: string;
+}
+
+export interface OrderPickupRef {
+  /** The pickup stop id (journey callbacks name it as locationId) */
+  locationId: string;
+  /** The externalRef sent for this pickup */
+  externalRef?: string;
+  /** The vendorId sent for this pickup */
+  vendorId?: string;
 }
 
 /**
@@ -3627,6 +3640,10 @@ export interface Order {
   handoff?: HandoffViewDto | null;
   /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
   storeInvite?: OrderStoreInvite;
+  /** Storefront multi-store run: the store's reference for it */
+  storefrontExternalRef?: string;
+  /** Storefront multi-store run (POST /orders/bulk): each pickup stop with the externalRef sent for it */
+  pickups?: OrderPickupRef[];
   /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
   dispatchBonus?: OrderDispatchBonus;
   /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
@@ -4002,6 +4019,87 @@ export enum Status {
 export interface UpdateDriverLicenseRequestDto {
   status: Status;
   comment?: string;
+}
+
+export interface AdminProfileResponseDto {
+  firstname: string;
+  lastname: string;
+  email: string | null;
+  /** International form without +, e.g. 2348031234567. */
+  phone: string | null;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  /** A new email waiting for its code. */
+  pendingEmail: string | null;
+  /** A new phone number waiting for its code. */
+  pendingPhone: string | null;
+}
+
+export interface UpdateAdminNameRequestDto {
+  /**
+   * @maxLength 50
+   * @pattern NAME_PATTERN
+   * @example "Ada"
+   */
+  firstname: string;
+  /**
+   * @maxLength 50
+   * @pattern NAME_PATTERN
+   * @example "Eze"
+   */
+  lastname: string;
+}
+
+export interface StartAdminEmailChangeRequestDto {
+  /**
+   * The new email address; a code is sent there.
+   * @maxLength 254
+   * @example "ada@pickriders.com"
+   */
+  email: string;
+  /**
+   * The admin's current password.
+   * @maxLength 200
+   */
+  password: string;
+}
+
+export interface AdminContactChangeStartedResponseDto {
+  message: string;
+  /** The address the code went to (normalized). */
+  pending: string;
+  /**
+   * How many digits the code has.
+   * @example 6
+   */
+  codeLength: number;
+  /** Seconds until the code stops working. */
+  expiresInS: number;
+  /** Seconds until another code can be sent. */
+  resendAfterS: number;
+}
+
+export interface ConfirmAdminContactChangeRequestDto {
+  /**
+   * The code sent to the new email or phone.
+   * @maxLength 12
+   * @example "123456"
+   */
+  code: string;
+}
+
+export interface StartAdminPhoneChangeRequestDto {
+  /**
+   * The new phone number: Nigerian in any usual spelling, or + and the country code. A code is texted there.
+   * @maxLength 20
+   * @example "08031234567"
+   */
+  phone: string;
+  /**
+   * The admin's current password.
+   * @maxLength 200
+   */
+  password: string;
 }
 
 export interface WalletCreateRequestDto {
@@ -5021,6 +5119,10 @@ export interface OrderListItemResponseDto {
   handoff?: HandoffViewDto | null;
   /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
   storeInvite?: OrderStoreInvite;
+  /** Storefront multi-store run: the store's reference for it */
+  storefrontExternalRef?: string;
+  /** Storefront multi-store run (POST /orders/bulk): each pickup stop with the externalRef sent for it */
+  pickups?: OrderPickupRef[];
   /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
   dispatchBonus?: OrderDispatchBonus;
   /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
@@ -5201,6 +5303,13 @@ export interface CreateSingleOrderDto {
   isPaid?: boolean;
   /** Minimum delivery fee floor in kobo (storefront orders override the core minimumOrderPrice) */
   minimumDeliveryFee?: number;
+  /**
+   * Storefront only, with the dispatch secret: the store's reference for this delivery (its group number). A second create with the same reference from the same account returns the delivery already made, unless it was cancelled. Ignored without the dispatch secret
+   * @maxLength 64
+   * @pattern /^[A-Za-z0-9_-]+$/
+   * @example "PRG-AB12CD"
+   */
+  externalRef?: string;
   pickupLocation: CreateSinglePickupLocationDto;
   dropoffLocation: CreateSingleDropoffLocationDto;
   type: "SINGLE" | "BATCH" | "BULK";
@@ -5217,6 +5326,18 @@ export interface CreateBulkPickupLocationDto {
   senderName?: string;
   senderPhone?: string;
   senderPhoto?: string;
+  /**
+   * Storefront multi-store run only: the store's own order id for this pickup, echoed back with its locationId and on the journey:pickup_completed callback
+   * @maxLength 64
+   * @pattern /^[A-Za-z0-9_-]+$/
+   */
+  externalRef?: string;
+  /**
+   * Storefront multi-store run only: the store's Pickriders user id
+   * @maxLength 64
+   * @pattern /^[A-Za-z0-9_-]+$/
+   */
+  vendorId?: string;
   type: "PICKUP" | "DROPOFF";
 }
 
@@ -5243,6 +5364,13 @@ export interface CreateBulkOrderDto {
   isPaid?: boolean;
   /** Minimum delivery fee floor in kobo (storefront orders override the core minimumOrderPrice) */
   minimumDeliveryFee?: number;
+  /**
+   * Storefront multi-store run only: the store's reference for the whole run (its group number). A second create with the same reference from the same account returns the run already made, unless it was cancelled
+   * @maxLength 64
+   * @pattern /^[A-Za-z0-9_-]+$/
+   * @example "PRG-AB12CD"
+   */
+  externalRef?: string;
   pickupLocations: CreateBulkPickupLocationDto[];
   dropoffLocation: CreateSingleDropoffLocationDto;
   type: "SINGLE" | "BATCH" | "BULK";
@@ -5869,6 +5997,10 @@ export interface ForceAssignRiderResponseDto {
   handoff?: HandoffViewDto | null;
   /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
   storeInvite?: OrderStoreInvite;
+  /** Storefront multi-store run: the store's reference for it */
+  storefrontExternalRef?: string;
+  /** Storefront multi-store run (POST /orders/bulk): each pickup stop with the externalRef sent for it */
+  pickups?: OrderPickupRef[];
   /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
   dispatchBonus?: OrderDispatchBonus;
   /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
@@ -6287,6 +6419,10 @@ export interface QueuedOrderResponseDto {
   handoff?: HandoffViewDto | null;
   /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
   storeInvite?: OrderStoreInvite;
+  /** Storefront multi-store run: the store's reference for it */
+  storefrontExternalRef?: string;
+  /** Storefront multi-store run (POST /orders/bulk): each pickup stop with the externalRef sent for it */
+  pickups?: OrderPickupRef[];
   /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
   dispatchBonus?: OrderDispatchBonus;
   /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
@@ -11783,6 +11919,22 @@ export type ApproveDriversLicenseSubmissionData = object;
 export type UpdateDriversLicenseData = User;
 
 export type AdminUpdateSettlementAccountData = Wallet;
+
+export type AdminGetOwnProfileData = AdminProfileResponseDto;
+
+export type AdminUpdateOwnNameData = AdminProfileResponseDto;
+
+export type AdminStartEmailChangeData = AdminContactChangeStartedResponseDto;
+
+export type AdminCancelEmailChangeData = AdminProfileResponseDto;
+
+export type AdminConfirmEmailChangeData = AdminProfileResponseDto;
+
+export type AdminStartPhoneChangeData = AdminContactChangeStartedResponseDto;
+
+export type AdminCancelPhoneChangeData = AdminProfileResponseDto;
+
+export type AdminConfirmPhoneChangeData = AdminProfileResponseDto;
 
 export type CreateWalletData = Wallet;
 

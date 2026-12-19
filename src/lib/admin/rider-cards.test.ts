@@ -6,6 +6,7 @@ import {
   cardFileName,
   currentLagosMonth,
   drawCategoryCard,
+  drawLogo,
   drawRiderCard,
   fitText,
   initials,
@@ -17,6 +18,7 @@ import {
   type CardCanvas,
   type CardEntry,
 } from "./rider-cards";
+import { LOGO_BOX, LOGO_MARK_PATH, LOGO_WORDMARK_PATH } from "./pickriders-logo";
 
 const entry = (over: Partial<CardEntry> = {}): CardEntry => ({
   rank: 1,
@@ -54,6 +56,12 @@ function recorder() {
     lineTo: jest.fn(),
     quadraticCurveTo: jest.fn(),
     closePath: jest.fn(),
+    rect: jest.fn(),
+    translate: jest.fn(),
+    scale: jest.fn(),
+    globalAlpha: 1,
+    createRadialGradient: jest.fn(() => ({ addColorStop: jest.fn() })),
+    createLinearGradient: jest.fn(() => ({ addColorStop: jest.fn() })),
   };
   return { ctx: ctx as unknown as CardCanvas, texts, images, raw: ctx };
 }
@@ -203,6 +211,78 @@ describe("rider cards", () => {
       const third = recorder();
       drawRiderCard(third.ctx, { category: "mostKm", month: "2026-11", entry: entry({ rank: 3 }) }, new Map());
       expect(third.texts).toEqual(expect.arrayContaining(["#3 most km", "#3", "318.4 km"]));
+    });
+  });
+
+  describe("the Pickriders logo", () => {
+    const realPath2D = (globalThis as { Path2D?: unknown }).Path2D;
+    class FakePath2D {
+      constructor(readonly d: string) {}
+    }
+    afterEach(() => {
+      (globalThis as { Path2D?: unknown }).Path2D = realPath2D;
+    });
+
+    it("draws the real helmet and wordmark, scaled to the height asked, in its own colours", () => {
+      (globalThis as { Path2D?: unknown }).Path2D = FakePath2D;
+      const { ctx, raw } = recorder();
+      const filled: Array<{ d: string; color: string }> = [];
+      raw.fill.mockImplementation((path?: FakePath2D) => {
+        if (path) filled.push({ d: path.d, color: String(raw.fillStyle) });
+      });
+      const width = drawLogo(ctx, 80, 66, 72, { mark: "#3FA49F", word: "#FFFFFF" });
+      expect(filled).toEqual([
+        { d: LOGO_MARK_PATH, color: "#3FA49F" },
+        { d: LOGO_WORDMARK_PATH, color: "#FFFFFF" },
+      ]);
+      const scale = 72 / LOGO_BOX.height;
+      expect(raw.translate).toHaveBeenCalledWith(80, 66);
+      expect(raw.scale).toHaveBeenCalledWith(scale, scale);
+      expect(width).toBeCloseTo(LOGO_BOX.width * scale);
+      // Drawn inside save/restore, so the transform never leaks into the rest of the card.
+      expect(raw.save).toHaveBeenCalledTimes(1);
+      expect(raw.restore).toHaveBeenCalledTimes(1);
+    });
+
+    it("draws just the helmet when asked, as in the footer", () => {
+      (globalThis as { Path2D?: unknown }).Path2D = FakePath2D;
+      const { ctx, raw } = recorder();
+      const filled: string[] = [];
+      raw.fill.mockImplementation((path?: FakePath2D) => {
+        if (path) filled.push(path.d);
+      });
+      const width = drawLogo(ctx, 0, 0, 44, { mark: "#3FA49F" }, true);
+      expect(filled).toEqual([LOGO_MARK_PATH]);
+      expect(width).toBeCloseTo((LOGO_BOX.markWidth / LOGO_BOX.height) * 44);
+    });
+
+    it("brands both cards with the logo in the header and the helmet in the footer", () => {
+      (globalThis as { Path2D?: unknown }).Path2D = FakePath2D;
+      for (const draw of [
+        (ctx: CardCanvas) =>
+          drawCategoryCard(ctx, { category: "fastest", month: "2026-11", entries: [entry()] }, new Map()),
+        (ctx: CardCanvas) => drawRiderCard(ctx, { category: "fastest", month: "2026-11", entry: entry() }, new Map()),
+      ]) {
+        const { ctx, raw, texts } = recorder();
+        const filled: string[] = [];
+        raw.fill.mockImplementation((path?: FakePath2D) => {
+          if (path) filled.push(path.d);
+        });
+        draw(ctx);
+        // Watermark helmet, header lockup (helmet + wordmark), footer helmet.
+        expect(filled.filter((d) => d === LOGO_MARK_PATH)).toHaveLength(3);
+        expect(filled.filter((d) => d === LOGO_WORDMARK_PATH)).toHaveLength(1);
+        // The logo is artwork now, not typed text.
+        expect(texts).not.toContain("pickriders");
+        expect(texts).toContain("Thank you for riding with Pickriders");
+      }
+    });
+
+    it("writes the name instead where the canvas cannot draw paths, so a card is never unbranded", () => {
+      (globalThis as { Path2D?: unknown }).Path2D = undefined;
+      const { ctx, texts } = recorder();
+      drawLogo(ctx, 80, 66, 72, { mark: "#3FA49F", word: "#FFFFFF" });
+      expect(texts).toEqual(["pickriders"]);
     });
   });
 });
