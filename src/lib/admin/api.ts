@@ -671,6 +671,42 @@ export const me = {
   updatePhoto: (body: { photo: string }) => as<User>(apiService.adminUpdateMyPhoto(body)),
   preferences: () => as<AdminPreferences>(apiService.getAdminPreferences()),
   updatePreferences: (body: AdminPreferences) => as<AdminPreferences>(apiService.updateAdminPreferences(body)),
+  /** Own name, email and phone, with any email or phone change waiting for its code. */
+  profile: () => as<AdminOwnProfile>(apiService.adminGetOwnProfile()),
+  updateName: (body: { firstname: string; lastname: string }) =>
+    as<AdminOwnProfile>(apiService.adminUpdateOwnName(body)),
+  /** Email and phone change in two steps: the current password sends a code to the new one, the code finishes it. */
+  startContactChange: (kind: ContactKind, body: { value: string; password: string }) =>
+    as<ContactChangeStarted>(
+      kind === "email"
+        ? apiService.adminStartEmailChange({ email: body.value, password: body.password })
+        : apiService.adminStartPhoneChange({ phone: body.value, password: body.password }),
+    ),
+  confirmContactChange: (kind: ContactKind, code: string) =>
+    as<AdminOwnProfile>(
+      kind === "email" ? apiService.adminConfirmEmailChange({ code }) : apiService.adminConfirmPhoneChange({ code }),
+    ),
+  cancelContactChange: (kind: ContactKind) =>
+    as<AdminOwnProfile>(kind === "email" ? apiService.adminCancelEmailChange() : apiService.adminCancelPhoneChange()),
+};
+
+export type ContactKind = "email" | "phone";
+export type AdminOwnProfile = {
+  firstname: string;
+  lastname: string;
+  email: string | null;
+  phone: string | null;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  pendingEmail: string | null;
+  pendingPhone: string | null;
+};
+export type ContactChangeStarted = {
+  message: string;
+  pending: string;
+  codeLength: number;
+  expiresInS: number;
+  resendAfterS: number;
 };
 
 // ── Users (customers, couriers, staff) ────────────────────────────────────────

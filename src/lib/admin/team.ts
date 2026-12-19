@@ -204,6 +204,14 @@ export function activitySentence(row: ActivityLike): string {
       return "Signed a session out";
     case "admin.step_up_verified":
       return "Confirmed with an authenticator code";
+    case "admin.name_changed":
+      return after.firstname
+        ? `Changed their name to ${String(after.firstname)} ${String(after.lastname ?? "")}`.trim()
+        : "Changed their name";
+    case "admin.email_changed":
+      return after.email ? `Changed their email to ${String(after.email)}` : "Changed their email";
+    case "admin.phone_changed":
+      return "Changed their phone number";
     default:
       break;
   }
