@@ -113,6 +113,7 @@ import {
   AdminListDevelopersData,
   AdminListDevelopersParams,
   AdminListEmailTemplatesData,
+  AdminListFeatureFlagsData,
   AdminListHandoffsData,
   AdminListHandoffsParams,
   AdminListMessagesData,
@@ -189,6 +190,7 @@ import {
   AdminUpdateAnnouncementData,
   AdminUpdateAnnouncementStatusData,
   AdminUpdateDeveloperIncidentData,
+  AdminUpdateFeatureFlagData,
   AdminUpdateMyAddressesData,
   AdminUpdateMyPhotoData,
   AdminUpdateOrderStatusRequestDto,
@@ -292,6 +294,7 @@ import {
   EraseUserRequestDto,
   EstimateBroadcastData,
   EventData,
+  FeatureFlagKey,
   FeedbackData,
   FeedbackDto,
   FindAllData,
@@ -630,6 +633,7 @@ import {
   UpdateDriversLicenseData,
   UpdateEmailData,
   UpdateEmailRequestDto,
+  UpdateFeatureFlagRequestDto,
   UpdateGroupData,
   UpdateGroupRequestDto,
   UpdateGroupUsersRequestDto,
@@ -7604,6 +7608,44 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
       path: `/api/v1/crons/run`,
       method: "GET",
       secure: true,
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/feature-flags
+   * @name AdminListFeatureFlags
+   * @summary Every feature flag and whether it is on
+   * @request GET:/api/v1/admins/feature-flags
+   * @secure
+   * @response `200` `AdminListFeatureFlagsData`
+   */
+  adminListFeatureFlags = (params: RequestParams = {}) =>
+    this.request<AdminListFeatureFlagsData, any>({
+      path: `/api/v1/admins/feature-flags`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/feature-flags
+   * @name AdminUpdateFeatureFlag
+   * @summary Turn a feature on or off. Step-up: needs a recent MFA check or an X-MFA-Code header
+   * @request PATCH:/api/v1/admins/feature-flags/{key}
+   * @secure
+   * @response `200` `AdminUpdateFeatureFlagData`
+   */
+  adminUpdateFeatureFlag = (key: FeatureFlagKey, data: UpdateFeatureFlagRequestDto, params: RequestParams = {}) =>
+    this.request<AdminUpdateFeatureFlagData, any>({
+      path: `/api/v1/admins/feature-flags/${key}`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
       ...params,
     });
   /**

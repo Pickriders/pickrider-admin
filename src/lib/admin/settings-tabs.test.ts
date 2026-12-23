@@ -15,7 +15,7 @@ import {
 describe("settings tabs", () => {
   it("lists your account first, then the platform, with profile as the default", () => {
     expect(ACCOUNT_TABS).toEqual(["profile", "appearance", "password", "security"]);
-    expect(PLATFORM_TABS).toEqual(["team", "app-settings", "audit", "logs"]);
+    expect(PLATFORM_TABS).toEqual(["team", "app-settings", "features", "audit", "logs"]);
     expect(SETTINGS_TABS).toEqual([...ACCOUNT_TABS, ...PLATFORM_TABS]);
     expect(DEFAULT_SETTINGS_TAB).toBe("profile");
   });

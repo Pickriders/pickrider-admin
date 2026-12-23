@@ -984,6 +984,16 @@ export const platformSettings = {
   update: (body: import("@/services").UpdatePlatformSettingsRequestDto) => apiService.updatePlatformSettings(body),
 };
 
+/** Feature flags: declared in the core (feature-flags.registry.ts), turned on and off here. */
+export type { FeatureFlagResponseDto as FeatureFlag, FeatureFlagKey } from "@/services";
+
+export const featureFlags = {
+  list: () => apiService.adminListFeatureFlags(),
+  /** Step-up protected (428 then X-MFA-Code). */
+  setEnabled: (key: import("@/services").FeatureFlagKey, enabled: boolean) =>
+    apiService.adminUpdateFeatureFlag(key, { enabled }),
+};
+
 export const deliveryPrice = {
   analytics: (query?: Query) => as<Record<string, unknown>>(apiService.analytics(params(query))),
   config: () => as<Record<string, unknown>>(apiService.adminConfig()),
