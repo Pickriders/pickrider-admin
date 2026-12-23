@@ -96,6 +96,7 @@ import {
   AdminListDeveloperWebhookEndpointsData,
   AdminListDevelopersData,
   AdminListEmailTemplatesData,
+  AdminListFeatureFlagsData,
   AdminListHandoffsData,
   AdminListMessagesData,
   AdminListOrderHandoffsData,
@@ -163,6 +164,7 @@ import {
   AdminUpdateAnnouncementData,
   AdminUpdateAnnouncementStatusData,
   AdminUpdateDeveloperIncidentData,
+  AdminUpdateFeatureFlagData,
   AdminUpdateMyAddressesData,
   AdminUpdateMyPhotoData,
   AdminUpdateOrderStatusRequestDto,
@@ -262,6 +264,7 @@ import {
   EraseUserRequestDto,
   EstimateBroadcastData,
   EventData,
+  FeatureFlagKey,
   FeedbackData,
   FeedbackDto,
   FindAllData,
@@ -553,6 +556,7 @@ import {
   UpdateDriversLicenseData,
   UpdateEmailData,
   UpdateEmailRequestDto,
+  UpdateFeatureFlagRequestDto,
   UpdateGroupData,
   UpdateGroupRequestDto,
   UpdateGroupUsersRequestDto,
@@ -8106,6 +8110,42 @@ export namespace Api {
     export type RequestBody = never;
     export type RequestHeaders = {};
     export type ResponseBody = RunData;
+  }
+
+  /**
+   * No description
+   * @tags admins/feature-flags
+   * @name AdminListFeatureFlags
+   * @summary Every feature flag and whether it is on
+   * @request GET:/api/v1/admins/feature-flags
+   * @secure
+   * @response `200` `AdminListFeatureFlagsData`
+   */
+  export namespace AdminListFeatureFlags {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminListFeatureFlagsData;
+  }
+
+  /**
+   * No description
+   * @tags admins/feature-flags
+   * @name AdminUpdateFeatureFlag
+   * @summary Turn a feature on or off. Step-up: needs a recent MFA check or an X-MFA-Code header
+   * @request PATCH:/api/v1/admins/feature-flags/{key}
+   * @secure
+   * @response `200` `AdminUpdateFeatureFlagData`
+   */
+  export namespace AdminUpdateFeatureFlag {
+    export type RequestParams = {
+      key: FeatureFlagKey;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = UpdateFeatureFlagRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminUpdateFeatureFlagData;
   }
 
   /**

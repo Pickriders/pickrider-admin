@@ -110,6 +110,8 @@ export const ACTION_ROLES = {
   /** Give or take Super Admin, change a super admin, reset someone's authenticator (SUPER_ADMIN). */
   "staff.owner": ["SUPER_ADMIN"],
   "settings.write": ADMINS,
+  /** Turn a feature flag on or off (PATCH admins/feature-flags/:key: PlatformAdminRoles + step-up). */
+  "feature.manage": ADMINS,
   /** Sign-in lockouts: look one up (PlatformAdminRoles on the core) and clear it (SUPER_ADMIN only). */
   "security.lockouts": ADMINS,
   "security.unlock": ["SUPER_ADMIN"],
