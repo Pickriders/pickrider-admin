@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Flag,
   KeyRound,
   Palette,
   ScrollText,
@@ -26,6 +27,7 @@ import { useTabParam } from "@/lib/admin/url-state";
 
 import { AuditTab } from "../../../admin/_components/audit-tab";
 import { DataLogTab } from "../../../admin/_components/data-log-tab";
+import { FeaturesTab } from "../../../admin/_components/features-tab";
 import { SettingsTab as AppSettingsTab } from "../../../admin/_components/settings-tab";
 import { TeamTab } from "../../../admin/_components/team-tab";
 
@@ -36,7 +38,7 @@ import { SecurityTab } from "./security-tab";
 
 /**
  * Settings: your account (profile, appearance, password, security) for everyone, then the
- * platform (team, app settings, audit log, data logs) for roles that could open the old Admin hub.
+ * platform (team, app settings, features, audit log, data logs) for roles that could open the old Admin hub.
  * The tab is in `?tab=`, so links and every old account or Admin URL (they redirect here) open the
  * right panel. The tab strip scrolls sideways on a phone.
  */
@@ -59,6 +61,11 @@ const META: Record<SettingsTab, { label: string; icon: LucideIcon; description: 
     icon: SlidersHorizontal,
     description: "Countries, states, pricing, dispatch, support emails and referral knobs.",
   },
+  features: {
+    label: "Features",
+    icon: Flag,
+    description: "Feature flags: turn features on or off for the whole platform.",
+  },
   audit: {
     label: "Audit log",
     icon: ScrollText,
@@ -74,6 +81,7 @@ const PANELS: Record<SettingsTab, React.ComponentType> = {
   security: SecurityTab,
   team: TeamTab,
   "app-settings": AppSettingsTab,
+  features: FeaturesTab,
   audit: AuditTab,
   logs: DataLogTab,
 };

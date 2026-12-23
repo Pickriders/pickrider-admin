@@ -100,11 +100,12 @@ tokens anywhere but `src/lib/admin/session.ts`.
 
 **Settings** is one page, `/dashboard/settings`, with tabs in `?tab=`: the account tabs (profile,
 appearance, password, security) for every staff member, then the platform tabs (team, app-settings,
-audit, logs) shown only with access to the `/admin` section. There is no separate Admin hub any
+features, audit, logs) shown only with access to the `/admin` section. There is no separate Admin hub any
 more. `src/lib/admin/settings-tabs.ts` owns the tab ids, `settingsHref()`, the legacy map and
 `adminHubRedirect()`. `/dashboard/profile`, `/dashboard/change-password`, `/dashboard/security`,
 `/admin` and every `/admin/...` sub-page are redirects kept for old links and the core's emails;
-link new things with `settingsHref()`, never the old paths.
+link new things with `settingsHref()`, never the old paths. The Features tab lists the core's feature
+flags (declared in backend-api's `feature-flags.registry.ts`); nothing here changes when a flag is added.
 
 ---
 

@@ -5265,6 +5265,12 @@ export interface CreateSinglePickupLocationDto {
   latitude: number;
   senderName?: string;
   senderPhone?: string;
+  /**
+   * Store or brand picture for the pickup: an https link, at most 2,048 characters.
+   * @maxLength 2048
+   * @pattern /^https:\/\/[^\s]+$/i
+   * @example "https://pickriders.store/v1/vendors/mama-joy/image/logo?v=1766397600000"
+   */
   senderPhoto?: string;
   description?: string;
   type: "PICKUP" | "DROPOFF";
@@ -5325,6 +5331,12 @@ export interface CreateBulkPickupLocationDto {
   description?: string;
   senderName?: string;
   senderPhone?: string;
+  /**
+   * Store or brand picture for the pickup: an https link, at most 2,048 characters.
+   * @maxLength 2048
+   * @pattern /^https:\/\/[^\s]+$/i
+   * @example "https://pickriders.store/v1/vendors/mama-joy/image/logo?v=1766397600000"
+   */
   senderPhoto?: string;
   /**
    * Storefront multi-store run only: the store's own order id for this pickup, echoed back with its locationId and on the journey:pickup_completed callback
@@ -5477,6 +5489,12 @@ export interface CreateBatchPickupLocationDto {
   description?: string;
   senderName?: string;
   senderPhone?: string;
+  /**
+   * Store or brand picture for the pickup: an https link, at most 2,048 characters.
+   * @maxLength 2048
+   * @pattern /^https:\/\/[^\s]+$/i
+   * @example "https://pickriders.store/v1/vendors/mama-joy/image/logo?v=1766397600000"
+   */
   senderPhoto?: string;
   type: "PICKUP" | "DROPOFF";
 }
@@ -7987,6 +8005,40 @@ export interface ListTeamsResponseDto {
   perPageLimit: number;
   totalRecords: number;
   totalPages: number;
+}
+
+export enum FeatureFlagKey {
+  DeveloperApiBidding = "developer-api-bidding",
+}
+
+export interface FeatureFlagUpdatedByDto {
+  id: string;
+  /** First and last name, or empty when the account has none */
+  name: string;
+}
+
+export interface FeatureFlagResponseDto {
+  key: FeatureFlagKey;
+  name: string;
+  /** What turning it on does */
+  description: string;
+  /** The product it belongs to, e.g. Developer API */
+  area: string;
+  /** Whether the feature is on now */
+  enabled: boolean;
+  /** Where the flag stands until an admin changes it */
+  defaultEnabled: boolean;
+  /**
+   * When an admin last changed it; null at its default
+   * @format date-time
+   */
+  updatedAt?: string | null;
+  updatedBy?: FeatureFlagUpdatedByDto | null;
+}
+
+export interface UpdateFeatureFlagRequestDto {
+  /** Turn the feature on (true) or off (false) */
+  enabled: boolean;
 }
 
 export interface PointDto {
@@ -13017,6 +13069,10 @@ export interface AdminListTeamsParams {
 export type AdminListTeamsData = ListTeamsResponseDto;
 
 export type RunData = any;
+
+export type AdminListFeatureFlagsData = FeatureFlagResponseDto[];
+
+export type AdminUpdateFeatureFlagData = FeatureFlagResponseDto;
 
 export type QuoteData = any;
 
