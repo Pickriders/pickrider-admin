@@ -86,6 +86,7 @@ import {
   DeveloperListApiKeysParams,
   DeveloperListAuditLogsData,
   DeveloperListAuditLogsParams,
+  DeveloperListFeaturesData,
   DeveloperListInvitationsData,
   DeveloperListMembersData,
   DeveloperListRequestLogsData,
@@ -1388,6 +1389,22 @@ export class Developer<SecurityDataType = unknown> extends HttpClient<SecurityDa
       path: `/developer/api/v1/dashboard/service-areas`,
       method: "GET",
       secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags developer-dashboard/features
+   * @name DeveloperListFeatures
+   * @summary Which developer-facing features are on. No sign-in needed
+   * @request GET:/developer/api/v1/dashboard/features
+   * @response `200` `DeveloperListFeaturesData`
+   */
+  developerListFeatures = (params: RequestParams = {}) =>
+    this.request<DeveloperListFeaturesData, any>({
+      path: `/developer/api/v1/dashboard/features`,
+      method: "GET",
       format: "json",
       ...params,
     });

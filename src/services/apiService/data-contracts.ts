@@ -2977,6 +2977,8 @@ export interface Coupon {
   limit: number;
   isOneTime?: boolean;
   isGeneral?: boolean;
+  /** Set on a personal coupon: the only account that can use it */
+  assignedUserId?: string;
   _id: string;
   /** @format date-time */
   createdAt: string;
@@ -2987,26 +2989,56 @@ export interface Coupon {
 export interface ReferralReferredUserDto {
   _id: string;
   firstname: string;
+  /** Last initial only, e.g. "O." */
   lastname: string;
-  email: string;
   photo?: string;
   /**
-   * When the referred user joined (registered)
+   * When the friend joined
    * @format date-time
    */
   dateJoined: string;
 }
 
+export enum ReferralAudience {
+  CUSTOMER = "CUSTOMER",
+  RIDER = "RIDER",
+}
+
+export enum ReferralStatus {
+  PENDING = "PENDING",
+  EARNED = "EARNED",
+  EXPIRED = "EXPIRED",
+  REJECTED = "REJECTED",
+}
+
+export enum ReferralRewardKind {
+  NONE = "NONE",
+  WALLET_CASH = "WALLET_CASH",
+  COUPON = "COUPON",
+}
+
 export interface ReferralItemResponseDto {
+  _id: string;
   referredUser: ReferralReferredUserDto;
-  /** Number of completed orders by the referred user */
+  audience: ReferralAudience;
+  /** Orders (customer) or deliveries (rider) the friend has completed that count */
   completedOrders: number;
-  /** PENDING = not yet earned, EARNED = referee was credited */
-  status: "PENDING" | "EARNED";
-  /** Amount (in smallest currency unit) for this referral */
-  value: number;
+  /** How many they need; null on older referrals */
+  completionsRequired?: number | null;
   /**
-   * When the referee was credited (only when status is EARNED)
+   * They have until then; null when there is no deadline
+   * @format date-time
+   */
+  qualifyBy?: string | null;
+  status: ReferralStatus;
+  /** Your reward as a number (cash, or a fixed coupon), sub-units; 0 for a percentage coupon */
+  value: number;
+  currency?: string | null;
+  rewardKind: ReferralRewardKind;
+  /** Your reward in words, e.g. "₦500" or "a ₦500 coupon" */
+  rewardLabel: string;
+  /**
+   * When you were rewarded (EARNED only)
    * @format date-time
    */
   earnedAt?: string;
@@ -3021,7 +3053,7 @@ export interface ListReferralsResponseDto {
   perPageLimit: number;
   totalRecords: number;
   totalPages: number;
-  /** Total amount (smallest currency unit) the user has earned from referrals */
+  /** Cash earned from referrals, sub-units (coupons not counted) */
   totalEarnedFromReferrals: number;
 }
 
@@ -4173,6 +4205,8 @@ export interface AdminCouponDto {
   limit: number;
   isOneTime?: boolean;
   isGeneral?: boolean;
+  /** Set on a personal coupon: the only account that can use it */
+  assignedUserId?: string;
   _id: string;
   /** @format date-time */
   createdAt: string;
@@ -5253,6 +5287,421 @@ export interface RiderRatingBackfillResponseDto {
   forced: boolean;
 }
 
+export enum ReferralCouponType {
+  FIXED = "FIXED",
+  PERCENTAGE = "PERCENTAGE",
+}
+
+export interface ReferralRewardPublicDto {
+  kind: ReferralRewardKind;
+  /** Cash, or a fixed coupon’s value, sub-units */
+  amount?: number | null;
+  couponType?: ReferralCouponType | null;
+  percentOff?: number | null;
+  /** Percentage coupon cap, sub-units */
+  maxDiscount?: number | null;
+  /** Coupon: days it lasts once issued */
+  validDays?: number | null;
+  /** Ready to show: "₦500", "a ₦500 coupon", "a 20% off coupon (up to ₦1,000)"; empty for NONE */
+  label: string;
+}
+
+export interface ReferralProgramPublicDto {
+  id: string;
+  audience: ReferralAudience;
+  /** Currency of every amount, e.g. NGN */
+  currency: string;
+  headline: string;
+  description: string;
+  terms?: string | null;
+  /** Share text with your code in it; null: use the app’s own */
+  shareMessage?: string | null;
+  /** What you get when your friend qualifies */
+  referrerReward: ReferralRewardPublicDto;
+  /** What your friend gets (a coupon at sign-up, or cash when they qualify) */
+  refereeReward: ReferralRewardPublicDto;
+  /** Orders (customer) or deliveries (rider) your friend must complete */
+  completionsRequired: number;
+  /** Days from joining your friend has to do it */
+  withinDays: number;
+  /** Customer programmes: smallest order that counts, sub-units */
+  minOrderAmount?: number | null;
+  /**
+   * Last day to join, if the programme has one
+   * @format date-time
+   */
+  endsAt?: string | null;
+}
+
+export interface MyReferralStatsDto {
+  /** Everyone who joined with your code */
+  joined: number;
+  pending: number;
+  earned: number;
+  /** Cash earned from referrals, sub-units (coupons not counted) */
+  cashEarned: number;
+}
+
+export interface MyReferralProgramResponseDto {
+  /** Your code to share */
+  code?: string | null;
+  /** Your wallet currency */
+  currency?: string | null;
+  /** You can still add a friend’s code (first 7 days, none added yet) */
+  canAddCode: boolean;
+  /** Programmes running in your country; empty when none */
+  programs: ReferralProgramPublicDto[];
+  stats: MyReferralStatsDto;
+}
+
+export interface ApplyReferralCodeRequestDto {
+  /**
+   * A friend’s referral code (any case, spaces ignored)
+   * @maxLength 40
+   */
+  code: string;
+}
+
+export interface ApplyReferralCodeResponseDto {
+  applied: boolean;
+}
+
+export interface ReferralCodePreviewResponseDto {
+  valid: boolean;
+  /** The code as it will be used (upper case, no spaces) */
+  code: string;
+  /** Inviter’s first name only */
+  referrerFirstName?: string | null;
+  /** The programme a new person joins with this code */
+  program?: ReferralProgramPublicDto | null;
+}
+
+export enum ReferralProgramStatus {
+  DRAFT = "DRAFT",
+  ACTIVE = "ACTIVE",
+  PAUSED = "PAUSED",
+  ENDED = "ENDED",
+}
+
+export interface ReferralRewardSpecDto {
+  kind: ReferralRewardKind;
+  /** WALLET_CASH: the cash; COUPON FIXED: the discount. Sub-units. */
+  amount?: number;
+  couponType?: ReferralCouponType;
+  /** COUPON PERCENTAGE: 1 to 100 */
+  percentOff?: number;
+  /** COUPON PERCENTAGE: the most it takes off, sub-units */
+  maxDiscount?: number;
+  /** COUPON: days it stays usable after it is issued */
+  validDays?: number;
+}
+
+export interface ReferralQualifyRuleDto {
+  /** Completed orders (customer) or deliveries (rider) needed */
+  completionsRequired: number;
+  /** Days from joining to reach it */
+  withinDays: number;
+  /** CUSTOMER only: smallest order that counts, sub-units */
+  minOrderAmount?: number;
+}
+
+export interface ReferralStatusCountsDto {
+  pending: number;
+  earned: number;
+  expired: number;
+  rejected: number;
+}
+
+export interface AdminReferralProgramDto {
+  _id: string;
+  /** Country code, e.g. NG */
+  countryCode: string;
+  /** The country currency every amount is in, e.g. NGN */
+  currency: string;
+  audience: ReferralAudience;
+  status: ReferralProgramStatus;
+  /** Internal name, staff only */
+  name: string;
+  /** Advert headline the apps show, e.g. "Earn ₦500 for every rider you bring" */
+  headline: string;
+  /** One or two sentences under the headline */
+  description: string;
+  /** Terms the apps show behind a "Terms" link */
+  terms?: string;
+  /** Share text; {code} becomes the sharer’s code. The apps use their own text when empty. */
+  shareMessage?: string;
+  /** What the person who invited gets */
+  referrerReward: ReferralRewardSpecDto;
+  /** What the new person gets */
+  refereeReward: ReferralRewardSpecDto;
+  qualify: ReferralQualifyRuleDto;
+  /** Most referrer rewards one person can earn here; none = no limit */
+  maxRewardsPerReferrer?: number;
+  /** Most referrer rewards in total (the budget); none = no limit */
+  maxRewards?: number;
+  /** Referrer rewards paid so far */
+  rewardsIssued: number;
+  /**
+   * Joins open from (optional)
+   * @format date-time
+   */
+  startsAt?: string;
+  /**
+   * Joins close at (optional)
+   * @format date-time
+   */
+  endsAt?: string;
+  createdBy?: string;
+  updatedBy?: string;
+  /** @format date-time */
+  createdAt: string;
+  /** @format date-time */
+  updatedAt: string;
+  counts: ReferralStatusCountsDto;
+}
+
+export interface ReferralRewardInputDto {
+  kind: ReferralRewardKind;
+  /**
+   * WALLET_CASH: the cash; COUPON FIXED: the discount. Sub-units.
+   * @min 1
+   */
+  amount?: number;
+  couponType?: ReferralCouponType;
+  /**
+   * COUPON PERCENTAGE: 1 to 100
+   * @min 1
+   * @max 100
+   */
+  percentOff?: number;
+  /**
+   * COUPON PERCENTAGE: the most it takes off, sub-units
+   * @min 1
+   */
+  maxDiscount?: number;
+  /**
+   * COUPON: days it lasts once issued (1 to 365)
+   * @min 1
+   * @max 365
+   */
+  validDays?: number;
+}
+
+export interface ReferralQualifyInputDto {
+  /** Completed orders (customer) or deliveries (rider) needed, 1 to 50 */
+  completionsRequired: number;
+  /** Days from joining to reach it, 1 to 365 */
+  withinDays: number;
+  /**
+   * Customer programmes: smallest order that counts, sub-units
+   * @min 0
+   */
+  minOrderAmount?: number;
+}
+
+export interface CreateReferralProgramRequestDto {
+  /**
+   * Country code, e.g. NG; the currency follows the country
+   * @minLength 2
+   * @maxLength 3
+   */
+  countryCode: string;
+  audience: ReferralAudience;
+  /** Internal name */
+  name: string;
+  /** Advert headline the apps show */
+  headline: string;
+  description: string;
+  terms?: string;
+  /** Share text; {code} becomes the sharer’s code */
+  shareMessage?: string;
+  /** What the person who invites gets */
+  referrerReward: ReferralRewardInputDto;
+  /** What the new person gets */
+  refereeReward: ReferralRewardInputDto;
+  qualify: ReferralQualifyInputDto;
+  /**
+   * Most rewards one person can earn; leave out for no limit
+   * @min 1
+   */
+  maxRewardsPerReferrer?: number;
+  /**
+   * Most rewards in total (the budget); leave out for no limit
+   * @min 1
+   */
+  maxRewards?: number;
+  /** ISO date: joins open from */
+  startsAt?: string;
+  /** ISO date: joins close at */
+  endsAt?: string;
+}
+
+export interface ReferralProgram {
+  _id: string;
+  /** Country code, e.g. NG */
+  countryCode: string;
+  /** The country currency every amount is in, e.g. NGN */
+  currency: string;
+  audience: ReferralAudience;
+  status: ReferralProgramStatus;
+  /** Internal name, staff only */
+  name: string;
+  /** Advert headline the apps show, e.g. "Earn ₦500 for every rider you bring" */
+  headline: string;
+  /** One or two sentences under the headline */
+  description: string;
+  /** Terms the apps show behind a "Terms" link */
+  terms?: string;
+  /** Share text; {code} becomes the sharer’s code. The apps use their own text when empty. */
+  shareMessage?: string;
+  /** What the person who invited gets */
+  referrerReward: ReferralRewardSpecDto;
+  /** What the new person gets */
+  refereeReward: ReferralRewardSpecDto;
+  qualify: ReferralQualifyRuleDto;
+  /** Most referrer rewards one person can earn here; none = no limit */
+  maxRewardsPerReferrer?: number;
+  /** Most referrer rewards in total (the budget); none = no limit */
+  maxRewards?: number;
+  /** Referrer rewards paid so far */
+  rewardsIssued: number;
+  /**
+   * Joins open from (optional)
+   * @format date-time
+   */
+  startsAt?: string;
+  /**
+   * Joins close at (optional)
+   * @format date-time
+   */
+  endsAt?: string;
+  createdBy?: string;
+  updatedBy?: string;
+  /** @format date-time */
+  createdAt: string;
+  /** @format date-time */
+  updatedAt: string;
+}
+
+export interface UpdateReferralProgramRequestDto {
+  /**
+   * Country code, e.g. NG; the currency follows the country
+   * @minLength 2
+   * @maxLength 3
+   */
+  countryCode?: string;
+  audience?: ReferralAudience;
+  /** Internal name */
+  name?: string;
+  /** Advert headline the apps show */
+  headline?: string;
+  description?: string;
+  terms?: string;
+  /** Share text; {code} becomes the sharer’s code */
+  shareMessage?: string;
+  /** What the person who invites gets */
+  referrerReward?: ReferralRewardInputDto;
+  /** What the new person gets */
+  refereeReward?: ReferralRewardInputDto;
+  qualify?: ReferralQualifyInputDto;
+  /**
+   * Most rewards one person can earn; leave out for no limit
+   * @min 1
+   */
+  maxRewardsPerReferrer?: number;
+  /**
+   * Most rewards in total (the budget); leave out for no limit
+   * @min 1
+   */
+  maxRewards?: number;
+  /** ISO date: joins open from */
+  startsAt?: string;
+  /** ISO date: joins close at */
+  endsAt?: string;
+}
+
+export interface SetReferralProgramStatusRequestDto {
+  status: "ACTIVE" | "PAUSED" | "ENDED";
+}
+
+export interface ReferralTopReferrerDto {
+  userId: string;
+  name: string;
+  phone?: string | null;
+  earned: number;
+}
+
+export interface ReferralProgramStatsResponseDto {
+  programId: string;
+  currency: string;
+  /** Everyone who joined under this programme */
+  joined: number;
+  counts: ReferralStatusCountsDto;
+  /** Share of finished referrals that qualified, 0 to 1 */
+  conversion: number;
+  /** Cash paid to inviters and new people, sub-units */
+  cashPaid: number;
+  couponsIssued: number;
+  couponsRedeemed: number;
+  /** Inviter rewards paid, against the budget */
+  rewardsIssued: number;
+  maxRewards?: number | null;
+  topReferrers: ReferralTopReferrerDto[];
+}
+
+export enum ReferralAttachSource {
+  SIGNUP = "SIGNUP",
+  PROFILE = "PROFILE",
+}
+
+export interface AdminReferralPersonDto {
+  _id: string;
+  name: string;
+  phone?: string | null;
+  /** A platform rider (link to their courier profile), else an app customer */
+  isRider: boolean;
+}
+
+export interface AdminReferralItemDto {
+  _id: string;
+  programId?: string | null;
+  audience?: ReferralAudience | null;
+  source?: ReferralAttachSource | null;
+  status: ReferralStatus;
+  referrer: AdminReferralPersonDto;
+  referred: AdminReferralPersonDto;
+  rewardKind?: ReferralRewardKind | null;
+  value: number;
+  currency?: string | null;
+  completionsRequired?: number | null;
+  /** @format date-time */
+  qualifyBy?: string | null;
+  /** @format date-time */
+  earnedAt?: string | null;
+  rejectedReason?: string | null;
+  /** @format date-time */
+  createdAt: string;
+}
+
+export interface ListAdminReferralsResponseDto {
+  results: AdminReferralItemDto[];
+  page: number;
+  limit: number;
+  total: number;
+}
+
+export interface RejectReferralRequestDto {
+  /**
+   * Why it will not be rewarded (staff only)
+   * @maxLength 300
+   */
+  reason: string;
+}
+
+export interface RejectReferralResponseDto {
+  rejected: boolean;
+}
+
 export interface UpdateVehicleStatusRequestDto {
   /** @minLength 15 */
   reason: string;
@@ -5265,6 +5714,12 @@ export interface CreateSinglePickupLocationDto {
   latitude: number;
   senderName?: string;
   senderPhone?: string;
+  /**
+   * Store or brand picture for the pickup: an https link, at most 2,048 characters.
+   * @maxLength 2048
+   * @pattern /^https:\/\/[^\s]+$/i
+   * @example "https://pickriders.store/v1/vendors/mama-joy/image/logo?v=1766397600000"
+   */
   senderPhoto?: string;
   description?: string;
   type: "PICKUP" | "DROPOFF";
@@ -5325,6 +5780,12 @@ export interface CreateBulkPickupLocationDto {
   description?: string;
   senderName?: string;
   senderPhone?: string;
+  /**
+   * Store or brand picture for the pickup: an https link, at most 2,048 characters.
+   * @maxLength 2048
+   * @pattern /^https:\/\/[^\s]+$/i
+   * @example "https://pickriders.store/v1/vendors/mama-joy/image/logo?v=1766397600000"
+   */
   senderPhoto?: string;
   /**
    * Storefront multi-store run only: the store's own order id for this pickup, echoed back with its locationId and on the journey:pickup_completed callback
@@ -5477,6 +5938,12 @@ export interface CreateBatchPickupLocationDto {
   description?: string;
   senderName?: string;
   senderPhone?: string;
+  /**
+   * Store or brand picture for the pickup: an https link, at most 2,048 characters.
+   * @maxLength 2048
+   * @pattern /^https:\/\/[^\s]+$/i
+   * @example "https://pickriders.store/v1/vendors/mama-joy/image/logo?v=1766397600000"
+   */
   senderPhoto?: string;
   type: "PICKUP" | "DROPOFF";
 }
@@ -7989,6 +8456,40 @@ export interface ListTeamsResponseDto {
   totalPages: number;
 }
 
+export enum FeatureFlagKey {
+  DeveloperApiBidding = "developer-api-bidding",
+}
+
+export interface FeatureFlagUpdatedByDto {
+  id: string;
+  /** First and last name, or empty when the account has none */
+  name: string;
+}
+
+export interface FeatureFlagResponseDto {
+  key: FeatureFlagKey;
+  name: string;
+  /** What turning it on does */
+  description: string;
+  /** The product it belongs to, e.g. Developer API */
+  area: string;
+  /** Whether the feature is on now */
+  enabled: boolean;
+  /** Where the flag stands until an admin changes it */
+  defaultEnabled: boolean;
+  /**
+   * When an admin last changed it; null at its default
+   * @format date-time
+   */
+  updatedAt?: string | null;
+  updatedBy?: FeatureFlagUpdatedByDto | null;
+}
+
+export interface UpdateFeatureFlagRequestDto {
+  /** Turn the feature on (true) or off (false) */
+  enabled: boolean;
+}
+
 export interface PointDto {
   lat: number;
   lng: number;
@@ -10208,6 +10709,11 @@ export interface OverviewDto {
   keys: OverviewKeysDto;
 }
 
+export interface DeveloperFeaturesDto {
+  /** Orders with pricing.mode bidding: riders send offers and the team accepts one */
+  bidding: boolean;
+}
+
 export interface RequestLogKeyDto {
   id: string;
   /** The key’s name, if it still exists. */
@@ -12303,6 +12809,63 @@ export type RateRiderData = Review;
 
 export type AdminRebuildRiderRatingsData = RiderRatingBackfillResponseDto;
 
+export type GetMyReferralProgramData = MyReferralProgramResponseDto;
+
+export type ApplyReferralCodeData = ApplyReferralCodeResponseDto;
+
+export interface PreviewReferralCodeParams {
+  /** Who is signing up: CUSTOMER or RIDER */
+  audience: ReferralAudience;
+  code: string;
+}
+
+export type PreviewReferralCodeData = ReferralCodePreviewResponseDto;
+
+export interface AdminListReferralProgramsParams {
+  /**
+   * @minLength 2
+   * @maxLength 3
+   */
+  countryCode?: string;
+  audience?: ReferralAudience;
+  status?: ReferralProgramStatus;
+}
+
+export type AdminListReferralProgramsData = AdminReferralProgramDto[];
+
+export type AdminCreateReferralProgramData = ReferralProgram;
+
+export type AdminGetReferralProgramData = AdminReferralProgramDto;
+
+export type AdminUpdateReferralProgramData = ReferralProgram;
+
+export type AdminSetReferralProgramStatusData = ReferralProgram;
+
+export type AdminReferralProgramStatsData = ReferralProgramStatsResponseDto;
+
+export interface AdminListReferralsParams {
+  programId?: string;
+  status?: ReferralStatus;
+  audience?: ReferralAudience;
+  /** Only referrals made by this person */
+  referrerId?: string;
+  /**
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  limit?: number;
+}
+
+export type AdminListReferralsData = ListAdminReferralsResponseDto;
+
+export type AdminRejectReferralData = RejectReferralResponseDto;
+
 export type UpdateUserVehicleData = Vehicle;
 
 export type GetVehicleData = Vehicle;
@@ -13018,6 +13581,10 @@ export type AdminListTeamsData = ListTeamsResponseDto;
 
 export type RunData = any;
 
+export type AdminListFeatureFlagsData = FeatureFlagResponseDto[];
+
+export type AdminUpdateFeatureFlagData = FeatureFlagResponseDto;
+
 export type QuoteData = any;
 
 export type PublicConfigData = any;
@@ -13291,6 +13858,8 @@ export interface DeveloperGetOverviewParams {
 export type DeveloperGetOverviewData = OverviewDto;
 
 export type DashboardListServiceAreasData = ServiceAreaListDto;
+
+export type DeveloperListFeaturesData = DeveloperFeaturesDto;
 
 export interface DashboardListOrdersParams {
   /**

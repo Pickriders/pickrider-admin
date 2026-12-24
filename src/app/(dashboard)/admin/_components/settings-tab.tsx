@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight, Globe2, MapPin, Plus } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import {
@@ -489,6 +490,13 @@ function CountryForm({ countryId }: { countryId: string }) {
               title="Refer and earn"
               hint="Credit the referrer once the person they invited completes enough orders"
             />
+            <p className="mb-3 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink-muted">
+              Replaced by{" "}
+              <Link href="/referrals" className="font-semibold text-brand-dark hover:underline">
+                Referral programmes
+              </Link>
+              : when a customer programme is live in this country, these settings are not used.
+            </p>
             <div className="mb-3">
               <Switch
                 checked={Boolean(draft.config.referAndEarn)}

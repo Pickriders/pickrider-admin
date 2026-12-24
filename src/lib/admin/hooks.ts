@@ -26,6 +26,7 @@ import {
   messaging,
   orders,
   platformSettings,
+  referrals,
   reviews,
   riderInsights,
   riderReleases,
@@ -44,6 +45,7 @@ import {
   type RiderMonthlyStatsQuery,
   type StaffInvitationFilter,
 } from "./api";
+import { toReferralPage } from "./referrals";
 
 /**
  * Query hooks for the admin. Lists keep the previous page on screen while the
@@ -572,6 +574,31 @@ export const useUserIssues = (userId: string, query: Query, enabled = true) =>
     queryFn: () => issues.forUser(userId, query),
     ...keep,
     enabled: Boolean(userId) && enabled,
+  });
+
+// Referral programmes
+export const useReferralPrograms = (query: Query = {}) =>
+  useQuery({ queryKey: ["referral-programs", query], queryFn: () => referrals.programs(query), ...keep });
+export const useReferralProgram = (programId: string) =>
+  useQuery({
+    queryKey: ["referral-program", programId],
+    queryFn: () => referrals.program(programId),
+    enabled: Boolean(programId),
+  });
+export const useReferralProgramStats = (programId: string) =>
+  useQuery({
+    queryKey: ["referral-program", programId, "stats"],
+    queryFn: () => referrals.stats(programId),
+    enabled: Boolean(programId),
+    refetchInterval: POLL_MS,
+  });
+/** Referrals as the table's Paged (the core answers { results, page, limit, total }). */
+export const useReferrals = (query: Query, enabled = true) =>
+  useQuery({
+    queryKey: ["referrals", query],
+    queryFn: async () => toReferralPage(await referrals.list(query)),
+    enabled,
+    ...keep,
   });
 
 // In-app announcements

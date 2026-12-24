@@ -54,6 +54,7 @@ import {
   AdminConfirmPhoneChangeData,
   AdminCreateAnnouncementData,
   AdminCreateDeveloperIncidentData,
+  AdminCreateReferralProgramData,
   AdminCreateStaffInvitationsData,
   AdminCreateTeamData,
   AdminCreateUserData,
@@ -73,6 +74,7 @@ import {
   AdminGetMessageData,
   AdminGetMyProfileData,
   AdminGetOwnProfileData,
+  AdminGetReferralProgramData,
   AdminGetRiderAchievementsData,
   AdminGetRiderDeliveryMapData,
   AdminGetRiderEarningsSeriesData,
@@ -96,10 +98,13 @@ import {
   AdminListDeveloperWebhookEndpointsData,
   AdminListDevelopersData,
   AdminListEmailTemplatesData,
+  AdminListFeatureFlagsData,
   AdminListHandoffsData,
   AdminListMessagesData,
   AdminListOrderHandoffsData,
   AdminListOrderMessagesData,
+  AdminListReferralProgramsData,
+  AdminListReferralsData,
   AdminListRiderReleasesData,
   AdminListSessionsData,
   AdminListStaffData,
@@ -122,9 +127,11 @@ import {
   AdminRaiseHandoffBonusData,
   AdminRaiseHandoffBonusRequestDto,
   AdminRebuildRiderRatingsData,
+  AdminReferralProgramStatsData,
   AdminRefreshRequestDto,
   AdminRefreshSessionData,
   AdminRejectDeveloperLiveData,
+  AdminRejectReferralData,
   AdminRemoveStaffData,
   AdminRemoveUserPhotoData,
   AdminResendStaffInvitationData,
@@ -144,6 +151,7 @@ import {
   AdminSendTestAlertEmailData,
   AdminSendTestEmailsData,
   AdminSetEmailTemplateEnabledData,
+  AdminSetReferralProgramStatusData,
   AdminSetWithdrawalRestrictionData,
   AdminSignOutStaffData,
   AdminStaffActivityData,
@@ -163,10 +171,12 @@ import {
   AdminUpdateAnnouncementData,
   AdminUpdateAnnouncementStatusData,
   AdminUpdateDeveloperIncidentData,
+  AdminUpdateFeatureFlagData,
   AdminUpdateMyAddressesData,
   AdminUpdateMyPhotoData,
   AdminUpdateOrderStatusRequestDto,
   AdminUpdateOwnNameData,
+  AdminUpdateReferralProgramData,
   AdminUpdateSettlementAccountData,
   AdminUpdateStaffInvitationData,
   AdminUpdateStaffRolesData,
@@ -179,6 +189,8 @@ import {
   AnnouncementStatus,
   AnswerStoreInterestData,
   ApplyOrderCouponData,
+  ApplyReferralCodeData,
+  ApplyReferralCodeRequestDto,
   ApproveDriversLicenseSubmissionData,
   AssignData,
   AssignIssueRequestDto,
@@ -234,6 +246,7 @@ import {
   CreateIssueData,
   CreateIssueRequestDto,
   CreateOrderPaymentLinkData,
+  CreateReferralProgramRequestDto,
   CreateSingleOrderData,
   CreateSingleOrderDto,
   CreateStaffInvitationRequestDto,
@@ -262,6 +275,7 @@ import {
   EraseUserRequestDto,
   EstimateBroadcastData,
   EventData,
+  FeatureFlagKey,
   FeedbackData,
   FeedbackDto,
   FindAllData,
@@ -315,6 +329,7 @@ import {
   GetLogsData,
   GetMyIssueData,
   GetMyMapData,
+  GetMyReferralProgramData,
   GetNearbyRidersCountData,
   GetNotificationsData,
   GetOrderChatData,
@@ -423,6 +438,7 @@ import {
   PayWebOrderRequestDto,
   PeakHoursData,
   PreviewEmailTemplateRequestDto,
+  PreviewReferralCodeData,
   PreviewStaffInvitationData,
   ProviderFeeFlow,
   ProviderFeeRowsData,
@@ -445,6 +461,9 @@ import {
   ReassignRiderData,
   ReassignRiderRequestDto,
   RebuildRiderRatingsRequestDto,
+  ReferralAudience,
+  ReferralProgramStatus,
+  ReferralStatus,
   RefundCustomerOrderData,
   RefundOrderRequestDto,
   RefundableOrdersData,
@@ -452,6 +471,7 @@ import {
   RegisterLiveActivityTokenDto,
   RegisterLivePushToStartTokenData,
   RegisterPushToStartTokenDto,
+  RejectReferralRequestDto,
   RejectVehicleData,
   ReleaseOrderRiderData,
   ReleaseRiderRequestDto,
@@ -504,6 +524,7 @@ import {
   SetDispatchPausedData,
   SetEmailTemplateEnabledRequestDto,
   SetPinData,
+  SetReferralProgramStatusRequestDto,
   SetWithdrawalPinDto,
   StaffInvitationTokenRequestDto,
   StaffRoles,
@@ -553,6 +574,7 @@ import {
   UpdateDriversLicenseData,
   UpdateEmailData,
   UpdateEmailRequestDto,
+  UpdateFeatureFlagRequestDto,
   UpdateGroupData,
   UpdateGroupRequestDto,
   UpdateGroupUsersRequestDto,
@@ -575,6 +597,7 @@ import {
   UpdatePriorityData,
   UpdateProfilePhotoData,
   UpdateProfileRequestDto,
+  UpdateReferralProgramRequestDto,
   UpdateSettlementAccountData,
   UpdateSettlementAccountRequestDto,
   UpdateSettlementData,
@@ -4955,6 +4978,233 @@ export namespace Api {
 
   /**
    * No description
+   * @tags referrals
+   * @name GetMyReferralProgram
+   * @summary My referral code, the programmes running in my country (the offer to show) and my totals
+   * @request GET:/api/v1/referrals/me
+   * @secure
+   * @response `200` `GetMyReferralProgramData`
+   */
+  export namespace GetMyReferralProgram {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GetMyReferralProgramData;
+  }
+
+  /**
+   * No description
+   * @tags referrals
+   * @name ApplyReferralCode
+   * @summary Add a friend’s code after signing up: within 7 days of joining and before the first completed order or delivery
+   * @request POST:/api/v1/referrals/me/code
+   * @secure
+   * @response `200` `ApplyReferralCodeData`
+   * @response `201` `ApplyReferralCodeResponseDto`
+   */
+  export namespace ApplyReferralCode {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = ApplyReferralCodeRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = ApplyReferralCodeData;
+  }
+
+  /**
+   * No description
+   * @tags referrals
+   * @name PreviewReferralCode
+   * @summary Public: is this code real, whose is it (first name) and what does the new person get
+   * @request GET:/api/v1/referrals/code/{code}
+   * @response `200` `PreviewReferralCodeData`
+   */
+  export namespace PreviewReferralCode {
+    export type RequestParams = {
+      code: string;
+    };
+    export type RequestQuery = {
+      /** Who is signing up: CUSTOMER or RIDER */
+      audience: ReferralAudience;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = PreviewReferralCodeData;
+  }
+
+  /**
+   * No description
+   * @tags admins/referrals
+   * @name AdminListReferralPrograms
+   * @summary Referral programmes, newest first, with how many referrals are in each state
+   * @request GET:/api/v1/admins/referrals/programs
+   * @secure
+   * @response `200` `AdminListReferralProgramsData`
+   */
+  export namespace AdminListReferralPrograms {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * @minLength 2
+       * @maxLength 3
+       */
+      countryCode?: string;
+      audience?: ReferralAudience;
+      status?: ReferralProgramStatus;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminListReferralProgramsData;
+  }
+
+  /**
+   * No description
+   * @tags admins/referrals
+   * @name AdminCreateReferralProgram
+   * @summary Create a programme (as a draft). The currency follows the country.
+   * @request POST:/api/v1/admins/referrals/programs
+   * @secure
+   * @response `200` `AdminCreateReferralProgramData`
+   * @response `201` `ReferralProgram`
+   */
+  export namespace AdminCreateReferralProgram {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = CreateReferralProgramRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminCreateReferralProgramData;
+  }
+
+  /**
+   * No description
+   * @tags admins/referrals
+   * @name AdminGetReferralProgram
+   * @request GET:/api/v1/admins/referrals/programs/{programId}
+   * @secure
+   * @response `200` `AdminGetReferralProgramData`
+   */
+  export namespace AdminGetReferralProgram {
+    export type RequestParams = {
+      programId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminGetReferralProgramData;
+  }
+
+  /**
+   * No description
+   * @tags admins/referrals
+   * @name AdminUpdateReferralProgram
+   * @summary Change a programme. Only people who join afterwards get the new terms.
+   * @request PATCH:/api/v1/admins/referrals/programs/{programId}
+   * @secure
+   * @response `200` `AdminUpdateReferralProgramData`
+   */
+  export namespace AdminUpdateReferralProgram {
+    export type RequestParams = {
+      programId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = UpdateReferralProgramRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminUpdateReferralProgramData;
+  }
+
+  /**
+   * No description
+   * @tags admins/referrals
+   * @name AdminSetReferralProgramStatus
+   * @summary Go live (ACTIVE), pause or end. One live programme per country and audience (409 otherwise). Ending is final.
+   * @request PATCH:/api/v1/admins/referrals/programs/{programId}/status
+   * @secure
+   * @response `200` `AdminSetReferralProgramStatusData`
+   */
+  export namespace AdminSetReferralProgramStatus {
+    export type RequestParams = {
+      programId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = SetReferralProgramStatusRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminSetReferralProgramStatusData;
+  }
+
+  /**
+   * No description
+   * @tags admins/referrals
+   * @name AdminReferralProgramStats
+   * @summary How a programme is doing: joins, conversion, cash paid, coupons, top inviters
+   * @request GET:/api/v1/admins/referrals/programs/{programId}/stats
+   * @secure
+   * @response `200` `AdminReferralProgramStatsData`
+   */
+  export namespace AdminReferralProgramStats {
+    export type RequestParams = {
+      programId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminReferralProgramStatsData;
+  }
+
+  /**
+   * No description
+   * @tags admins/referrals
+   * @name AdminListReferrals
+   * @summary Referrals, newest first, with both people (names and phones)
+   * @request GET:/api/v1/admins/referrals
+   * @secure
+   * @response `200` `AdminListReferralsData`
+   */
+  export namespace AdminListReferrals {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      programId?: string;
+      status?: ReferralStatus;
+      audience?: ReferralAudience;
+      /** Only referrals made by this person */
+      referrerId?: string;
+      /**
+       * @min 1
+       * @default 1
+       */
+      page?: number;
+      /**
+       * @min 1
+       * @max 100
+       * @default 20
+       */
+      limit?: number;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminListReferralsData;
+  }
+
+  /**
+   * No description
+   * @tags admins/referrals
+   * @name AdminRejectReferral
+   * @summary Stop a waiting referral from paying (suspected abuse)
+   * @request PATCH:/api/v1/admins/referrals/{referralId}/reject
+   * @secure
+   * @response `200` `AdminRejectReferralData`
+   */
+  export namespace AdminRejectReferral {
+    export type RequestParams = {
+      referralId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = RejectReferralRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminRejectReferralData;
+  }
+
+  /**
+   * No description
    * @tags vehicles
    * @name UpdateUserVehicle
    * @request POST:/api/v1/vehicles
@@ -8106,6 +8356,42 @@ export namespace Api {
     export type RequestBody = never;
     export type RequestHeaders = {};
     export type ResponseBody = RunData;
+  }
+
+  /**
+   * No description
+   * @tags admins/feature-flags
+   * @name AdminListFeatureFlags
+   * @summary Every feature flag and whether it is on
+   * @request GET:/api/v1/admins/feature-flags
+   * @secure
+   * @response `200` `AdminListFeatureFlagsData`
+   */
+  export namespace AdminListFeatureFlags {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminListFeatureFlagsData;
+  }
+
+  /**
+   * No description
+   * @tags admins/feature-flags
+   * @name AdminUpdateFeatureFlag
+   * @summary Turn a feature on or off. Step-up: needs a recent MFA check or an X-MFA-Code header
+   * @request PATCH:/api/v1/admins/feature-flags/{key}
+   * @secure
+   * @response `200` `AdminUpdateFeatureFlagData`
+   */
+  export namespace AdminUpdateFeatureFlag {
+    export type RequestParams = {
+      key: FeatureFlagKey;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = UpdateFeatureFlagRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminUpdateFeatureFlagData;
   }
 
   /**

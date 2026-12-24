@@ -2,6 +2,7 @@ import type { AxiosRequestConfig } from "axios";
 
 import { apiService } from "@/services";
 import * as api from "./api";
+import { ReferralAudience, ReferralRewardKind } from "./referrals";
 
 /**
  * Route contract for the typed namespaces.
@@ -1238,6 +1239,107 @@ const CASES: Case[] = [
     call: () => api.announcements.remove(ID),
     method: "DELETE",
     path: `${P}/admins/announcements/${ID}`,
+  },
+  // referrals
+  {
+    name: "referrals.programs",
+    call: () => api.referrals.programs({ countryCode: "NG", audience: "RIDER", status: "" }),
+    method: "GET",
+    path: `${P}/admins/referrals/programs`,
+    params: { countryCode: "NG", audience: "RIDER" },
+  },
+  {
+    name: "referrals.program",
+    call: () => api.referrals.program(ID),
+    method: "GET",
+    path: `${P}/admins/referrals/programs/${ID}`,
+  },
+  {
+    name: "referrals.createProgram",
+    call: () =>
+      api.referrals.createProgram({
+        countryCode: "NG",
+        audience: ReferralAudience.RIDER,
+        name: "n",
+        headline: "h",
+        description: "d",
+        referrerReward: { kind: ReferralRewardKind.WALLET_CASH, amount: 50000 },
+        refereeReward: { kind: ReferralRewardKind.NONE },
+        qualify: { completionsRequired: 3, withinDays: 30 },
+      }),
+    method: "POST",
+    path: `${P}/admins/referrals/programs`,
+    data: {
+      countryCode: "NG",
+      audience: "RIDER",
+      name: "n",
+      headline: "h",
+      description: "d",
+      referrerReward: { kind: "WALLET_CASH", amount: 50000 },
+      refereeReward: { kind: "NONE" },
+      qualify: { completionsRequired: 3, withinDays: 30 },
+    },
+  },
+  {
+    name: "referrals.updateProgram",
+    call: () =>
+      api.referrals.updateProgram(ID, {
+        name: "n",
+        headline: "h",
+        description: "d",
+        terms: "",
+        shareMessage: "",
+        referrerReward: { kind: ReferralRewardKind.WALLET_CASH, amount: 50000 },
+        refereeReward: { kind: ReferralRewardKind.NONE },
+        qualify: { completionsRequired: 3, withinDays: 30 },
+        maxRewardsPerReferrer: null,
+        maxRewards: 100,
+        startsAt: null,
+        endsAt: null,
+      }),
+    method: "PATCH",
+    path: `${P}/admins/referrals/programs/${ID}`,
+    data: {
+      name: "n",
+      headline: "h",
+      description: "d",
+      terms: "",
+      shareMessage: "",
+      referrerReward: { kind: "WALLET_CASH", amount: 50000 },
+      refereeReward: { kind: "NONE" },
+      qualify: { completionsRequired: 3, withinDays: 30 },
+      maxRewardsPerReferrer: null,
+      maxRewards: 100,
+      startsAt: null,
+      endsAt: null,
+    },
+  },
+  {
+    name: "referrals.setStatus",
+    call: () => api.referrals.setStatus(ID, "ENDED"),
+    method: "PATCH",
+    path: `${P}/admins/referrals/programs/${ID}/status`,
+    data: { status: "ENDED" },
+  },
+  {
+    name: "referrals.stats",
+    call: () => api.referrals.stats(ID),
+    method: "GET",
+    path: `${P}/admins/referrals/programs/${ID}/stats`,
+  },
+  {
+    name: "referrals.list",
+    call: () => api.referrals.list({ programId: ID, status: "PENDING", page: 2, limit: 20 }),
+    method: "GET",
+    path: `${P}/admins/referrals`,
+    params: { programId: ID, status: "PENDING", page: "2", limit: "20" },
+  },
+  {
+    name: "referrals.reject",
+    call: () => api.referrals.reject(ID, "Same phone"),
+    method: "PATCH",
+    path: `${P}/admins/referrals/${ID}/reject`,
+    data: { reason: "Same phone" },
   },
   // handoffs
   {
