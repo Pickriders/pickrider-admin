@@ -1,13 +1,13 @@
 /**
  * The one Settings page: your account (profile, appearance, password, security) for every staff
- * member, then the platform (team, app settings, audit log, data logs) for roles that used to
+ * member, then the platform (team, app settings, features, audit log, data logs) for roles that used to
  * reach the Admin hub. The tab is in `?tab=`. The old account pages and every old Admin URL
  * redirect here, so bookmarks and the links in "new sign-in" emails keep landing on the right panel.
  */
 export const SETTINGS_PATH = "/dashboard/settings";
 
 export const ACCOUNT_TABS = ["profile", "appearance", "password", "security"] as const;
-export const PLATFORM_TABS = ["team", "app-settings", "audit", "logs"] as const;
+export const PLATFORM_TABS = ["team", "app-settings", "features", "audit", "logs"] as const;
 export const SETTINGS_TABS = [...ACCOUNT_TABS, ...PLATFORM_TABS] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 export type PlatformTab = (typeof PLATFORM_TABS)[number];

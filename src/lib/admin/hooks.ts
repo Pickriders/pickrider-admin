@@ -27,6 +27,7 @@ import {
   orders,
   platformSettings,
   referrals,
+  featureFlags,
   reviews,
   riderInsights,
   riderReleases,
@@ -442,6 +443,7 @@ export const useStates = (countryId: string) =>
 export const useDeliveryPricing = () =>
   useQuery({ queryKey: ["settings", "delivery-pricing"], queryFn: settings.deliveryPricing });
 /** Polls so the withdrawal-freeze banner in the shell notices a freeze set elsewhere (or the cron lifting it). */
+export const useFeatureFlags = () => useQuery({ queryKey: ["feature-flags"], queryFn: featureFlags.list });
 export const usePlatformSettings = () =>
   useQuery({ queryKey: ["settings", "platform"], queryFn: platformSettings.get, refetchInterval: POLL_MS });
 export const useDeliveryPriceConfig = () =>

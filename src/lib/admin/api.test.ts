@@ -1,6 +1,6 @@
 import type { AxiosRequestConfig } from "axios";
 
-import { apiService } from "@/services";
+import { apiService, FeatureFlagKey } from "@/services";
 import * as api from "./api";
 import { ReferralAudience, ReferralRewardKind } from "./referrals";
 
@@ -979,6 +979,19 @@ const CASES: Case[] = [
     method: "PATCH",
     path: `${P}/admin-configs/platform-settings`,
     data: { supportEmails: ["ops@pickriders.com"] },
+  },
+  {
+    name: "featureFlags.list",
+    call: () => api.featureFlags.list(),
+    method: "GET",
+    path: `${P}/admins/feature-flags`,
+  },
+  {
+    name: "featureFlags.setEnabled",
+    call: () => api.featureFlags.setEnabled(FeatureFlagKey.DeveloperApiBidding, true),
+    method: "PATCH",
+    path: `${P}/admins/feature-flags/developer-api-bidding`,
+    data: { enabled: true },
   },
   {
     name: "settingsExtra.createStates",
