@@ -72,6 +72,7 @@ import {
   DeveloperLinkRequestDto,
   DeveloperListApiKeysData,
   DeveloperListAuditLogsData,
+  DeveloperListFeaturesData,
   DeveloperListInvitationsData,
   DeveloperListMembersData,
   DeveloperListRequestLogsData,
@@ -1474,6 +1475,22 @@ export namespace Developer {
       "X-Team-Id": string;
     };
     export type ResponseBody = DashboardListServiceAreasData;
+  }
+
+  /**
+   * No description
+   * @tags developer-dashboard/features
+   * @name DeveloperListFeatures
+   * @summary Which developer-facing features are on. No sign-in needed
+   * @request GET:/developer/api/v1/dashboard/features
+   * @response `200` `DeveloperListFeaturesData`
+   */
+  export namespace DeveloperListFeatures {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = DeveloperListFeaturesData;
   }
 
   /**

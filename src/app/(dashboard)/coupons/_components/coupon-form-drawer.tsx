@@ -304,7 +304,17 @@ export function CouponFormDrawer({
 }
 
 /** A numbered block of the form, so the drawer reads top to bottom as steps. */
-function Section({ step, title, hint, children }: { step: number; title: string; hint: string; children: ReactNode }) {
+export function Section({
+  step,
+  title,
+  hint,
+  children,
+}: {
+  step: number;
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
   return (
     <section className="space-y-4">
       <div className="flex items-start gap-3">
@@ -325,7 +335,7 @@ function Section({ step, title, hint, children }: { step: number; title: string;
  * Two or three labelled cards for a yes-or-no setting. Each card says what
  * picking it means, so nobody has to guess which way a switch points.
  */
-function Choice<T extends string>({
+export function Choice<T extends string>({
   label,
   value,
   onChange,
