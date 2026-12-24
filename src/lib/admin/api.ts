@@ -1510,6 +1510,40 @@ export const coupons = {
     as<CouponGroup>(apiService.removeGroupUsers(groupId, { userIds })),
 };
 
+// ── Referral programmes (admins/referrals) ─────────────────────────────────────
+/**
+ * One live programme per country and audience ("bring a customer", "bring a rider"): what the
+ * inviter and the new person get and when. Typed off the generated contract; amounts in sub-units
+ * of the programme's currency. Helpers (rewards in words, the form draft) live in ./referrals.ts.
+ */
+export type {
+  AdminReferralItemDto as ReferralRow,
+  AdminReferralProgramDto as ReferralProgram,
+  CreateReferralProgramRequestDto as ReferralProgramInput,
+  ListAdminReferralsResponseDto as ReferralList,
+  ReferralProgramStatsResponseDto as ReferralProgramStats,
+  ReferralRewardSpecDto as ReferralReward,
+  ReferralTopReferrerDto as ReferralTopReferrer,
+} from "@/services";
+
+export const referrals = {
+  programs: (query: Query = {}) =>
+    apiService.adminListReferralPrograms(params<import("@/services").AdminListReferralProgramsParams>(query)),
+  program: (programId: string) => apiService.adminGetReferralProgram(programId),
+  createProgram: (body: import("@/services").CreateReferralProgramRequestDto) =>
+    apiService.adminCreateReferralProgram(body),
+  /** A partial change; send null to clear maxRewards, maxRewardsPerReferrer, startsAt or endsAt. */
+  updateProgram: (programId: string, body: import("./referrals").ProgramUpdateBody) =>
+    // The generated DTO has no `null`; the core accepts it to clear a limit or a date.
+    apiService.adminUpdateReferralProgram(programId, body as import("@/services").UpdateReferralProgramRequestDto),
+  setStatus: (programId: string, status: import("@/services").SetReferralProgramStatusRequestDto["status"]) =>
+    apiService.adminSetReferralProgramStatus(programId, { status }),
+  stats: (programId: string) => apiService.adminReferralProgramStats(programId),
+  list: (query: Query = {}) =>
+    apiService.adminListReferrals(params<import("@/services").AdminListReferralsParams>(query)),
+  reject: (referralId: string, reason: string) => apiService.adminRejectReferral(referralId, { reason }),
+};
+
 // ── Achievements (customer badges) ────────────────────────────────────────────
 
 export type AchievementCategory = "SINGLE" | "BATCH" | "BULK" | "WALLET" | "REFERRAL" | "SPECIAL";

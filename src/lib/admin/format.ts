@@ -16,6 +16,26 @@ export function naira(kobo: number | null | undefined, digits = 0) {
   );
 }
 
+/**
+ * Sub-units in any currency the platform runs in: "₦500", "GH₵20", "₦1,250.50". For screens that
+ * carry a currency (referral programmes); naira-only screens keep using naira().
+ */
+export function money(subUnits: number | null | undefined, currency = "NGN") {
+  const value = Math.round(subUnits ?? 0) / 100;
+  const digits = Number.isInteger(value) ? 0 : 2;
+  try {
+    return new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency,
+      currencyDisplay: "narrowSymbol",
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(value);
+  } catch {
+    return `${currency} ${value.toLocaleString("en-NG", { minimumFractionDigits: digits })}`;
+  }
+}
+
 export function nairaCompact(kobo: number | null | undefined) {
   const value = (kobo ?? 0) / 100;
   const abs = Math.abs(value);
