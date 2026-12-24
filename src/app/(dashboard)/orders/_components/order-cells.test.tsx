@@ -144,3 +144,66 @@ describe("PartiesLine", () => {
     expect(container.querySelector("[role='link']")?.textContent).toBe("Released 2x");
   });
 });
+
+/** A rider who won from several bids: the bids note shares the phone's line, so the row stays two lines. */
+describe("CourierCell with bids", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    push.mockClear();
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  const bids = () =>
+    Array.from(container.querySelectorAll("[role='link']")).find((el) => el.textContent?.includes("bid")) as
+      HTMLSpanElement | undefined;
+
+  it("puts 'won from 2 bids' on the phone's line, not on a line of its own", () => {
+    act(() => root.render(<CourierCell order={order({ offersCount: 2, riderReleaseCount: 1 })} size={24} />));
+    const note = bids()!;
+    expect(note.textContent).toBe("won from 2 bids");
+    const line = note.parentElement as HTMLSpanElement;
+    expect(line.textContent).toMatch(/^\+?[\d ]+·won from 2 bids$/);
+    expect(line.className).toContain("items-center");
+    expect(line.className).not.toContain("flex-col");
+    // The phone gives way; the note never wraps.
+    expect((line.firstElementChild as HTMLSpanElement).className).toContain("truncate");
+    expect(note.className).toContain("shrink-0");
+    expect(note.className).toContain("whitespace-nowrap");
+    // Still exactly two text lines beside the avatar: the name and this one.
+    const textColumn = line.parentElement as HTMLSpanElement;
+    expect(textColumn.children).toHaveLength(2);
+    // The Released chip keeps its place on the courier's row.
+    expect(container.querySelector("[data-testid='courier-cell']")?.textContent).toContain("Released 1x");
+  });
+
+  it("opens the bids panel from the note without following the row", () => {
+    act(() => root.render(<CourierCell order={order({ offersCount: 3, riderReleaseCount: 0 })} size={24} />));
+    act(() => bids()!.click());
+    expect(push).toHaveBeenCalledWith("/orders/o1#bids");
+  });
+
+  it("shows the note on its own when the rider has no phone", () => {
+    const noPhone = order({ offersCount: 1, riderReleaseCount: 0 });
+    noPhone.rider = { ...noPhone.rider!, phone: undefined } as OrderRow["rider"];
+    act(() => root.render(<CourierCell order={noPhone} size={24} />));
+    const line = bids()!.parentElement as HTMLSpanElement;
+    expect(line.textContent).toBe("won from 1 bid");
+  });
+
+  it("adds no note when nobody bid (not a customer-app order)", () => {
+    act(() =>
+      root.render(
+        <CourierCell order={order({ channel: "VENDOR_STOREFRONT", offersCount: 2, riderReleaseCount: 0 })} size={24} />,
+      ),
+    );
+    expect(bids()).toBeUndefined();
+  });
+});
