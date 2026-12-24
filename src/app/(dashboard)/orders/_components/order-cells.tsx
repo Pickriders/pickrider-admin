@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 
 import { Avatar, Badge, cx, statusTone, type Tone } from "@/components/kit";
 import type { OrderParty, OrderRow } from "@/lib/admin/api";
@@ -44,15 +44,12 @@ export function PartyCell({
   fallback,
   size = 28,
   className,
-  meta,
 }: {
   party: OrderParty | null | undefined;
   href?: string;
   fallback: string;
   size?: number;
   className?: string;
-  /** A short note on the phone's line (e.g. "won from 2 bids"), so the cell stays two lines tall. */
-  meta?: ReactNode;
 }) {
   if (!party) return <span className={cx("block truncate text-xs text-ink-faint", className)}>{fallback}</span>;
   // An erased account: a tombstone stands in for the person, so there is no profile to open.
@@ -80,16 +77,9 @@ export function PartyCell({
         >
           {name}
         </span>
-        {party.phone || meta ? (
-          // The phone gives way first (it truncates); the note never wraps onto a third line.
-          <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-ink-muted">
-            {party.phone ? <span className="min-w-0 truncate tabular-nums">{displayPhone(party.phone)}</span> : null}
-            {party.phone && meta ? (
-              <span className="shrink-0 text-ink-faint" aria-hidden>
-                ·
-              </span>
-            ) : null}
-            {meta}
+        {party.phone ? (
+          <span className="mt-0.5 block truncate text-[11px] tabular-nums text-ink-muted">
+            {displayPhone(party.phone)}
           </span>
         ) : null}
       </span>
@@ -320,12 +310,9 @@ const plural = (n: number, word: string) => `${count(n)} ${word}${n === 1 ? "" :
 export function BidsChip({
   order,
   prefix,
-  inline = false,
 }: {
   order: Pick<OrderRow, "_id" | "offersCount" | "offers">;
   prefix?: string;
-  /** A quiet text link for a line of small print, instead of a pill on its own line. */
-  inline?: boolean;
 }) {
   const router = useRouter();
   const bids = bidsOf(order);
@@ -344,10 +331,8 @@ export function BidsChip({
       }}
       title="See every bid on this order"
       className={cx(
-        inline
-          ? "inline-flex shrink-0 cursor-pointer items-center gap-0.5 whitespace-nowrap rounded font-medium text-ink-muted underline-offset-2 transition-colors hover:text-brand-dark hover:underline"
-          : "inline-flex w-fit cursor-pointer items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink-muted transition-colors hover:border-line-strong hover:text-ink",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
+        "inline-flex w-fit shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink-muted transition-colors",
+        "hover:border-line-strong hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
       )}
     >
       <Gavel size={10} aria-hidden />
@@ -424,8 +409,7 @@ export function HandedOffChip({ order }: { order: Pick<OrderRow, "_id" | "handof
 
 /**
  * The courier column. Customer-app orders are bid on, so they also say how many riders offered:
- * on the phone's line once one won ("+234 810 … · won from 2 bids", so the row stays two lines
- * tall), or as a chip on their own while the order still waits. An order a rider
+ * under the courier once one won, or on their own while the order still waits. An order a rider
  * was released from carries the amber "Released" chip; one handed to another rider after pickup
  * carries the blue "Handed off" chip. The chips sit on the courier's line and never shrink: the
  * name truncates instead (its full text is on the title), so a narrow card never overflows.
@@ -468,13 +452,10 @@ function CourierBody({
   const bids = bidsOf(order);
   if (order.rider) {
     return (
-      <PartyCell
-        party={order.rider}
-        href={href}
-        fallback="No rider"
-        size={size}
-        meta={app && bids > 0 ? <BidsChip order={order} prefix="won from" inline /> : undefined}
-      />
+      <span className="flex min-w-0 flex-col gap-1">
+        <PartyCell party={order.rider} href={href} fallback="No rider" size={size} />
+        {app && bids > 0 ? <BidsChip order={order} prefix="won from" /> : null}
+      </span>
     );
   }
   if (!app)
