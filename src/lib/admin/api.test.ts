@@ -1,6 +1,6 @@
 import type { AxiosRequestConfig } from "axios";
 
-import { apiService, FeatureFlagKey } from "@/services";
+import { apiService, FeatureFlagKey, RiderDocumentDecision } from "@/services";
 import * as api from "./api";
 
 /**
@@ -991,6 +991,69 @@ const CASES: Case[] = [
     method: "PATCH",
     path: `${P}/admins/feature-flags/developer-api-bidding`,
     data: { enabled: true },
+  },
+  {
+    name: "riderDocuments.types",
+    call: () => api.riderDocuments.types(),
+    method: "GET",
+    path: `${P}/admins/rider-documents/types`,
+  },
+  {
+    name: "riderDocuments.createType",
+    call: () => api.riderDocuments.createType({ key: "lasdri-card", name: "LASDRI card", hasExpiry: true }),
+    method: "POST",
+    path: `${P}/admins/rider-documents/types`,
+    data: { key: "lasdri-card", name: "LASDRI card", hasExpiry: true },
+  },
+  {
+    name: "riderDocuments.updateType",
+    call: () => api.riderDocuments.updateType("lasdri-card", { active: false }),
+    method: "PATCH",
+    path: `${P}/admins/rider-documents/types/lasdri-card`,
+    data: { active: false },
+  },
+  {
+    name: "riderDocuments.stateRules",
+    call: () => api.riderDocuments.stateRules(ID),
+    method: "GET",
+    path: `${P}/admins/rider-documents/states/${ID}`,
+  },
+  {
+    name: "riderDocuments.setStateRules",
+    call: () => api.riderDocuments.setStateRules(ID, { typeKeys: ["drivers-licence"], reminderDays: [30, 7] }),
+    method: "PUT",
+    path: `${P}/admins/rider-documents/states/${ID}`,
+    data: { typeKeys: ["drivers-licence"], reminderDays: [30, 7] },
+  },
+  {
+    name: "riderDocuments.queue",
+    call: () => api.riderDocuments.queue({ page: 2, typeKey: "drivers-licence" }),
+    method: "GET",
+    path: `${P}/admins/rider-documents/queue`,
+    params: { page: "2", typeKey: "drivers-licence" },
+    paged: true,
+  },
+  {
+    name: "riderDocuments.expiring",
+    call: () => api.riderDocuments.expiring({ days: 30 }),
+    method: "GET",
+    path: `${P}/admins/rider-documents/expiring`,
+    params: { days: "30" },
+    paged: true,
+  },
+  {
+    name: "riderDocuments.rider",
+    call: () => api.riderDocuments.rider(ID),
+    method: "GET",
+    path: `${P}/admins/rider-documents/riders/${ID}`,
+  },
+  {
+    name: "riderDocuments.review",
+    call: () =>
+      api.riderDocuments.review(ID, "drivers-licence", { decision: RiderDocumentDecision.REJECT, comment: "Blurred" }),
+    method: "PATCH",
+    path: `${P}/admins/rider-documents/riders/${ID}/drivers-licence/review`,
+    data: { decision: "REJECT", comment: "Blurred" },
   },
   {
     name: "settingsExtra.createStates",

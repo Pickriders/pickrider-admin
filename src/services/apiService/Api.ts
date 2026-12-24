@@ -55,6 +55,7 @@ import {
   AdminConfirmPhoneChangeData,
   AdminCreateAnnouncementData,
   AdminCreateDeveloperIncidentData,
+  AdminCreateRiderDocumentTypeData,
   AdminCreateStaffInvitationsData,
   AdminCreateTeamData,
   AdminCreateUserData,
@@ -64,6 +65,8 @@ import {
   AdminDropHandoffRiderRequestDto,
   AdminEraseUserData,
   AdminErasureBlockersData,
+  AdminExpiringRiderDocumentsData,
+  AdminExpiringRiderDocumentsParams,
   AdminGetAnnouncementData,
   AdminGetDeveloperData,
   AdminGetDeveloperMonitoringData,
@@ -78,6 +81,7 @@ import {
   AdminGetRiderAchievementsData,
   AdminGetRiderDeliveryMapData,
   AdminGetRiderDeliveryMapParams,
+  AdminGetRiderDocumentsData,
   AdminGetRiderEarningsSeriesData,
   AdminGetRiderEarningsSeriesParams,
   AdminGetRiderInsightsOverviewData,
@@ -87,6 +91,7 @@ import {
   AdminGetRiderRankData,
   AdminGetRiderRankParams,
   AdminGetStaffMemberData,
+  AdminGetStateRiderDocumentsData,
   AdminGetTransactionsData,
   AdminGetTransactionsParams,
   AdminGetUserWalletsData,
@@ -120,6 +125,7 @@ import {
   AdminListMessagesParams,
   AdminListOrderHandoffsData,
   AdminListOrderMessagesData,
+  AdminListRiderDocumentTypesData,
   AdminListRiderReleasesData,
   AdminListSessionsData,
   AdminListStaffData,
@@ -159,10 +165,13 @@ import {
   AdminRestoreDeveloperTeamData,
   AdminReviewHandoffData,
   AdminReviewHandoffRequestDto,
+  AdminReviewRiderDocumentData,
   AdminRevokeDeveloperKeyData,
   AdminRevokeOtherSessionsData,
   AdminRevokeSessionData,
   AdminRevokeStaffInvitationData,
+  AdminRiderDocumentQueueData,
+  AdminRiderDocumentQueueParams,
   AdminRiderMonthlyStatsData,
   AdminRiderMonthlyStatsParams,
   AdminSecurityConfirmData,
@@ -195,10 +204,12 @@ import {
   AdminUpdateMyPhotoData,
   AdminUpdateOrderStatusRequestDto,
   AdminUpdateOwnNameData,
+  AdminUpdateRiderDocumentTypeData,
   AdminUpdateSettlementAccountData,
   AdminUpdateStaffInvitationData,
   AdminUpdateStaffRolesData,
   AdminUpdateStaffStatusData,
+  AdminUpdateStateRiderDocumentsData,
   AdminUpdateUserVehicleData,
   AdminVerifyDriversLicenseData,
   AnalyticsData,
@@ -263,6 +274,7 @@ import {
   CreateIssueData,
   CreateIssueRequestDto,
   CreateOrderPaymentLinkData,
+  CreateRiderDocumentTypeRequestDto,
   CreateSingleOrderData,
   CreateSingleOrderDto,
   CreateStaffInvitationRequestDto,
@@ -544,6 +556,7 @@ import {
   ResolveBankAccountData,
   ResolveBankAccountParams,
   RespondToLocationUpdateData,
+  ReviewRiderDocumentRequestDto,
   RevokeData,
   RiderAcceptHandoffData,
   RiderAcceptHandoffRequestDto,
@@ -555,6 +568,7 @@ import {
   RiderDeclineHandoffRequestDto,
   RiderGetHandoffData,
   RiderLinkCodeRequestDto,
+  RiderListMyDocumentsData,
   RiderLocationsRequestDto,
   RiderMyHandoffsData,
   RiderNearbyHandoffsData,
@@ -567,6 +581,7 @@ import {
   RiderRequestHandoffRequestDto,
   RiderStartHandoffSearchData,
   RiderStartHandoffSearchRequestDto,
+  RiderSubmitDocumentData,
   RidersRequestDto,
   RingRidersData,
   RunData,
@@ -593,6 +608,7 @@ import {
   StoreInterestRequestDto,
   SubmitDriversLicenseData,
   SubmitDriversLicenseRequestDto,
+  SubmitRiderDocumentRequestDto,
   SuspendBusinessUserData,
   SuspendVehicleData,
   TestOrdersData,
@@ -656,6 +672,7 @@ import {
   UpdatePriorityData,
   UpdateProfilePhotoData,
   UpdateProfileRequestDto,
+  UpdateRiderDocumentTypeRequestDto,
   UpdateSettlementAccountData,
   UpdateSettlementAccountRequestDto,
   UpdateSettlementData,
@@ -663,6 +680,7 @@ import {
   UpdateStaffRolesRequestDto,
   UpdateStaffStatusRequestDto,
   UpdateStateDto,
+  UpdateStateRiderDocumentsRequestDto,
   UpdateStatusData,
   UpdateUserAddressesData,
   UpdateUserLocationData,
@@ -7641,6 +7659,226 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
   adminUpdateFeatureFlag = (key: FeatureFlagKey, data: UpdateFeatureFlagRequestDto, params: RequestParams = {}) =>
     this.request<AdminUpdateFeatureFlagData, any>({
       path: `/api/v1/admins/feature-flags/${key}`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags rider-documents
+   * @name RiderListMyDocuments
+   * @summary The documents the rider's state requires, and where each stands
+   * @request GET:/api/v1/users/me/documents
+   * @secure
+   * @response `200` `RiderListMyDocumentsData`
+   */
+  riderListMyDocuments = (params: RequestParams = {}) =>
+    this.request<RiderListMyDocumentsData, any>({
+      path: `/api/v1/users/me/documents`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags rider-documents
+   * @name RiderSubmitDocument
+   * @summary Send a document (first time, renewal, or again after a rejection); it waits for staff
+   * @request PUT:/api/v1/users/me/documents/{typeKey}
+   * @secure
+   * @response `200` `RiderSubmitDocumentData`
+   */
+  riderSubmitDocument = (typeKey: string, data: SubmitRiderDocumentRequestDto, params: RequestParams = {}) =>
+    this.request<RiderSubmitDocumentData, any>({
+      path: `/api/v1/users/me/documents/${typeKey}`,
+      method: "PUT",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/rider-documents
+   * @name AdminListRiderDocumentTypes
+   * @summary Every document type riders can be asked for
+   * @request GET:/api/v1/admins/rider-documents/types
+   * @secure
+   * @response `200` `AdminListRiderDocumentTypesData`
+   */
+  adminListRiderDocumentTypes = (params: RequestParams = {}) =>
+    this.request<AdminListRiderDocumentTypesData, any>({
+      path: `/api/v1/admins/rider-documents/types`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/rider-documents
+   * @name AdminCreateRiderDocumentType
+   * @summary Add a document type
+   * @request POST:/api/v1/admins/rider-documents/types
+   * @secure
+   * @response `200` `AdminCreateRiderDocumentTypeData`
+   * @response `201` `RiderDocumentTypeDto`
+   */
+  adminCreateRiderDocumentType = (data: CreateRiderDocumentTypeRequestDto, params: RequestParams = {}) =>
+    this.request<AdminCreateRiderDocumentTypeData, any>({
+      path: `/api/v1/admins/rider-documents/types`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/rider-documents
+   * @name AdminUpdateRiderDocumentType
+   * @summary Change a document type (its key never changes)
+   * @request PATCH:/api/v1/admins/rider-documents/types/{key}
+   * @secure
+   * @response `200` `AdminUpdateRiderDocumentTypeData`
+   */
+  adminUpdateRiderDocumentType = (key: string, data: UpdateRiderDocumentTypeRequestDto, params: RequestParams = {}) =>
+    this.request<AdminUpdateRiderDocumentTypeData, any>({
+      path: `/api/v1/admins/rider-documents/types/${key}`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/rider-documents
+   * @name AdminGetStateRiderDocuments
+   * @summary A state's required documents, reminders and grace periods
+   * @request GET:/api/v1/admins/rider-documents/states/{stateId}
+   * @secure
+   * @response `200` `AdminGetStateRiderDocumentsData`
+   */
+  adminGetStateRiderDocuments = (stateId: string, params: RequestParams = {}) =>
+    this.request<AdminGetStateRiderDocumentsData, any>({
+      path: `/api/v1/admins/rider-documents/states/${stateId}`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/rider-documents
+   * @name AdminUpdateStateRiderDocuments
+   * @summary Set a state's required documents and timings. A newly required type's grace period starts now
+   * @request PUT:/api/v1/admins/rider-documents/states/{stateId}
+   * @secure
+   * @response `200` `AdminUpdateStateRiderDocumentsData`
+   */
+  adminUpdateStateRiderDocuments = (
+    stateId: string,
+    data: UpdateStateRiderDocumentsRequestDto,
+    params: RequestParams = {},
+  ) =>
+    this.request<AdminUpdateStateRiderDocumentsData, any>({
+      path: `/api/v1/admins/rider-documents/states/${stateId}`,
+      method: "PUT",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/rider-documents
+   * @name AdminRiderDocumentQueue
+   * @summary Documents waiting for review, oldest first
+   * @request GET:/api/v1/admins/rider-documents/queue
+   * @secure
+   * @response `200` `AdminRiderDocumentQueueData`
+   */
+  adminRiderDocumentQueue = (query: AdminRiderDocumentQueueParams, params: RequestParams = {}) =>
+    this.request<AdminRiderDocumentQueueData, any>({
+      path: `/api/v1/admins/rider-documents/queue`,
+      method: "GET",
+      query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/rider-documents
+   * @name AdminExpiringRiderDocuments
+   * @summary Approved documents expiring soon, or already expired, soonest first
+   * @request GET:/api/v1/admins/rider-documents/expiring
+   * @secure
+   * @response `200` `AdminExpiringRiderDocumentsData`
+   */
+  adminExpiringRiderDocuments = (query: AdminExpiringRiderDocumentsParams, params: RequestParams = {}) =>
+    this.request<AdminExpiringRiderDocumentsData, any>({
+      path: `/api/v1/admins/rider-documents/expiring`,
+      method: "GET",
+      query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/rider-documents
+   * @name AdminGetRiderDocuments
+   * @summary A rider's required documents and where each stands
+   * @request GET:/api/v1/admins/rider-documents/riders/{riderId}
+   * @secure
+   * @response `200` `AdminGetRiderDocumentsData`
+   */
+  adminGetRiderDocuments = (riderId: string, params: RequestParams = {}) =>
+    this.request<AdminGetRiderDocumentsData, any>({
+      path: `/api/v1/admins/rider-documents/riders/${riderId}`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/rider-documents
+   * @name AdminReviewRiderDocument
+   * @summary Approve or turn down the document a rider sent (correcting its date or number)
+   * @request PATCH:/api/v1/admins/rider-documents/riders/{riderId}/{typeKey}/review
+   * @secure
+   * @response `200` `AdminReviewRiderDocumentData`
+   */
+  adminReviewRiderDocument = (
+    riderId: string,
+    typeKey: string,
+    data: ReviewRiderDocumentRequestDto,
+    params: RequestParams = {},
+  ) =>
+    this.request<AdminReviewRiderDocumentData, any>({
+      path: `/api/v1/admins/rider-documents/riders/${riderId}/${typeKey}/review`,
       method: "PATCH",
       body: data,
       secure: true,

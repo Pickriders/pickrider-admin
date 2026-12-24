@@ -7244,7 +7244,7 @@ export enum AdminAlertResolution {
 
 export interface AdminAlertDto {
   id: string;
-  /** HANDOFF_ACCIDENT, HANDOFF_NO_RIDER, HANDOFF_CODE_LOCKOUT, RIDER_FREQUENT_RELEASES, RIDER_AUTO_PAUSED, FLEET_PAY_BLOCKED (open list) */
+  /** HANDOFF_ACCIDENT, HANDOFF_NO_RIDER, HANDOFF_CODE_LOCKOUT, RIDER_FREQUENT_RELEASES, RIDER_AUTO_PAUSED, FLEET_PAY_BLOCKED, RIDER_DOCUMENTS_PAUSED (open list) */
   type: string;
   severity: AdminAlertSeverity;
   status: AdminAlertStatus;
@@ -8009,6 +8009,7 @@ export interface ListTeamsResponseDto {
 
 export enum FeatureFlagKey {
   DeveloperApiBidding = "developer-api-bidding",
+  RiderDocumentEnforcement = "rider-document-enforcement",
 }
 
 export interface FeatureFlagUpdatedByDto {
@@ -8039,6 +8040,262 @@ export interface FeatureFlagResponseDto {
 export interface UpdateFeatureFlagRequestDto {
   /** Turn the feature on (true) or off (false) */
   enabled: boolean;
+}
+
+export interface RiderDocumentTypeDto {
+  /** @example "drivers-licence" */
+  key: string;
+  /** @example "Driver's licence" */
+  name: string;
+  instructions: string;
+  hasNumber: boolean;
+  numberLabel: string;
+  hasExpiry: boolean;
+  /** 1, or 2 for front and back */
+  photos: number;
+  active: boolean;
+}
+
+export enum RiderDocumentState {
+  VALID = "VALID",
+  MISSING = "MISSING",
+  PENDING_REVIEW = "PENDING_REVIEW",
+  REJECTED = "REJECTED",
+  NEEDS_EXPIRY = "NEEDS_EXPIRY",
+  EXPIRED = "EXPIRED",
+}
+
+export interface ApprovedRiderDocumentDto {
+  number?: string | null;
+  files: string[];
+  /** @format date-time */
+  expiresAt?: string | null;
+  /** @format date-time */
+  approvedAt: string;
+}
+
+export enum RiderDocumentSubmissionStatus {
+  SUBMITTED = "SUBMITTED",
+  REJECTED = "REJECTED",
+}
+
+export interface PendingRiderDocumentDto {
+  status: RiderDocumentSubmissionStatus;
+  number?: string | null;
+  files: string[];
+  /** @format date-time */
+  expiresAt?: string | null;
+  /** @format date-time */
+  submittedAt: string;
+  /** Why staff turned it down */
+  comment?: string | null;
+}
+
+export interface RiderDocumentStatusDto {
+  type: RiderDocumentTypeDto;
+  state: RiderDocumentState;
+  /** @format date-time */
+  expiresAt?: string | null;
+  /**
+   * When the rider is paused if nothing changes
+   * @format date-time
+   */
+  pauseAt?: string | null;
+  /** A newer version is waiting on staff while the approved one stands */
+  renewalPending: boolean;
+  approved?: ApprovedRiderDocumentDto | null;
+  pending?: PendingRiderDocumentDto | null;
+}
+
+export interface RiderDocumentsDto {
+  /** The rider's state, whose rules apply */
+  stateName?: string | null;
+  /** Every required document is approved and in date */
+  compliant: boolean;
+  documents: RiderDocumentStatusDto[];
+}
+
+export interface SubmitRiderDocumentRequestDto {
+  /**
+   * Required when the type has a number
+   * @minLength 3
+   * @maxLength 40
+   */
+  number?: string;
+  /** Each photo as a base64 data URI (image or PDF); as many as the type asks for */
+  files: string[];
+  /**
+   * Required when the type expires; in the future
+   * @example "2027-06-30"
+   */
+  expiresAt?: string;
+}
+
+export interface CreateRiderDocumentTypeRequestDto {
+  /**
+   * Lower-case letters, digits and dashes. Never changes.
+   * @maxLength 40
+   * @pattern /^[a-z0-9]+(-[a-z0-9]+)*$/
+   * @example "lasdri-card"
+   */
+  key: string;
+  /**
+   * @minLength 2
+   * @maxLength 80
+   * @example "LASDRI card"
+   */
+  name: string;
+  /**
+   * What to upload, shown to the rider
+   * @maxLength 500
+   */
+  instructions?: string;
+  /** The rider types in a number */
+  hasNumber?: boolean;
+  /**
+   * @maxLength 40
+   * @example "Card number"
+   */
+  numberLabel?: string;
+  /** The document has an expiry date the rider must give */
+  hasExpiry?: boolean;
+  /**
+   * Photos asked for: 1, or 2 for front and back
+   * @min 1
+   * @max 2
+   */
+  photos?: number;
+}
+
+export interface UpdateRiderDocumentTypeRequestDto {
+  /**
+   * @minLength 2
+   * @maxLength 80
+   */
+  name?: string;
+  /** @maxLength 500 */
+  instructions?: string;
+  hasNumber?: boolean;
+  /** @maxLength 40 */
+  numberLabel?: string;
+  hasExpiry?: boolean;
+  /**
+   * @min 1
+   * @max 2
+   */
+  photos?: number;
+  /** Off: no state may newly require it */
+  active?: boolean;
+}
+
+export interface StateRiderDocumentRequirementDto {
+  type: RiderDocumentTypeDto;
+  /**
+   * When this state started requiring it
+   * @format date-time
+   */
+  since: string;
+}
+
+export interface StateRiderDocumentsDto {
+  stateId: string;
+  stateName: string;
+  requirements: StateRiderDocumentRequirementDto[];
+  /** Days before expiry riders are reminded, largest first */
+  reminderDays: number[];
+  expiryGraceDays: number;
+  newRequirementGraceDays: number;
+}
+
+export interface UpdateStateRiderDocumentsRequestDto {
+  /**
+   * The document types this state requires
+   * @example ["drivers-licence","lasdri-card"]
+   */
+  typeKeys: string[];
+  /**
+   * Days before expiry to remind riders
+   * @example [30,7,1]
+   */
+  reminderDays?: number[];
+  /**
+   * Days after expiry before the rider is paused
+   * @min 0
+   * @max 90
+   * @example 0
+   */
+  expiryGraceDays?: number;
+  /**
+   * Days to provide a newly required document before being paused
+   * @min 0
+   * @max 180
+   * @example 14
+   */
+  newRequirementGraceDays?: number;
+}
+
+export interface RiderDocumentQueueItemDto {
+  riderId: string;
+  riderName: string;
+  riderPhone?: string | null;
+  type: RiderDocumentTypeDto;
+  pending: PendingRiderDocumentDto;
+  /** A renewal: an approved version is on file */
+  renewal: boolean;
+}
+
+export interface RiderDocumentQueuePageDto {
+  results: RiderDocumentQueueItemDto[];
+  totalRecords: number;
+  totalPages: number;
+  currentPage: number;
+  perPageLimit: number;
+}
+
+export interface RiderDocumentExpiringItemDto {
+  riderId: string;
+  riderName: string;
+  riderPhone?: string | null;
+  stateName?: string | null;
+  type: RiderDocumentTypeDto;
+  /** @format date-time */
+  expiresAt: string;
+  expired: boolean;
+  /** The rider has sent a renewal, waiting on staff */
+  renewalPending: boolean;
+}
+
+export interface RiderDocumentExpiringPageDto {
+  results: RiderDocumentExpiringItemDto[];
+  totalRecords: number;
+  totalPages: number;
+  currentPage: number;
+  perPageLimit: number;
+}
+
+export enum RiderDocumentDecision {
+  APPROVE = "APPROVE",
+  REJECT = "REJECT",
+}
+
+export interface ReviewRiderDocumentRequestDto {
+  decision: RiderDocumentDecision;
+  /**
+   * Required to reject: shown to the rider
+   * @maxLength 300
+   */
+  comment?: string;
+  /**
+   * Corrects the expiry date the rider typed, as read from the photo
+   * @example "2027-06-30"
+   */
+  expiresAt?: string;
+  /**
+   * Corrects the number the rider typed
+   * @minLength 3
+   * @maxLength 40
+   */
+  number?: string;
 }
 
 export interface PointDto {
@@ -10258,6 +10515,11 @@ export interface OverviewDto {
   api: OverviewApiDto;
   webhooks: OverviewWebhooksDto;
   keys: OverviewKeysDto;
+}
+
+export interface DeveloperFeaturesDto {
+  /** Orders with pricing.mode bidding: riders send offers and the team accepts one */
+  bidding: boolean;
 }
 
 export interface RequestLogKeyDto {
@@ -13074,6 +13336,67 @@ export type AdminListFeatureFlagsData = FeatureFlagResponseDto[];
 
 export type AdminUpdateFeatureFlagData = FeatureFlagResponseDto;
 
+export type RiderListMyDocumentsData = RiderDocumentsDto;
+
+export type RiderSubmitDocumentData = RiderDocumentsDto;
+
+export type AdminListRiderDocumentTypesData = RiderDocumentTypeDto[];
+
+export type AdminCreateRiderDocumentTypeData = RiderDocumentTypeDto;
+
+export type AdminUpdateRiderDocumentTypeData = RiderDocumentTypeDto;
+
+export type AdminGetStateRiderDocumentsData = StateRiderDocumentsDto;
+
+export type AdminUpdateStateRiderDocumentsData = StateRiderDocumentsDto;
+
+export interface AdminRiderDocumentQueueParams {
+  /**
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  limit?: number;
+  /** Only this document type */
+  typeKey?: string;
+}
+
+export type AdminRiderDocumentQueueData = RiderDocumentQueuePageDto;
+
+export interface AdminExpiringRiderDocumentsParams {
+  /**
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  limit?: number;
+  /** Only this document type */
+  typeKey?: string;
+  /**
+   * Expiring within this many days (already expired included)
+   * @min 1
+   * @max 365
+   * @default 30
+   */
+  days?: number;
+}
+
+export type AdminExpiringRiderDocumentsData = RiderDocumentExpiringPageDto;
+
+export type AdminGetRiderDocumentsData = RiderDocumentsDto;
+
+export type AdminReviewRiderDocumentData = RiderDocumentsDto;
+
 export type QuoteData = any;
 
 export type PublicConfigData = any;
@@ -13347,6 +13670,8 @@ export interface DeveloperGetOverviewParams {
 export type DeveloperGetOverviewData = OverviewDto;
 
 export type DashboardListServiceAreasData = ServiceAreaListDto;
+
+export type DeveloperListFeaturesData = DeveloperFeaturesDto;
 
 export interface DashboardListOrdersParams {
   /**

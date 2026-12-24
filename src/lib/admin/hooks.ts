@@ -27,6 +27,7 @@ import {
   orders,
   platformSettings,
   featureFlags,
+  riderDocuments,
   reviews,
   riderInsights,
   riderReleases,
@@ -442,6 +443,29 @@ export const useDeliveryPricing = () =>
   useQuery({ queryKey: ["settings", "delivery-pricing"], queryFn: settings.deliveryPricing });
 /** Polls so the withdrawal-freeze banner in the shell notices a freeze set elsewhere (or the cron lifting it). */
 export const useFeatureFlags = () => useQuery({ queryKey: ["feature-flags"], queryFn: featureFlags.list });
+// Rider documents
+export const useRiderDocumentTypes = () =>
+  useQuery({ queryKey: ["rider-documents", "types"], queryFn: riderDocuments.types });
+export const useStateRiderDocuments = (stateId: string) =>
+  useQuery({
+    queryKey: ["rider-documents", "state", stateId],
+    queryFn: () => riderDocuments.stateRules(stateId),
+    enabled: Boolean(stateId),
+  });
+export const useRiderDocumentQueue = (query: Query) =>
+  useQuery({ queryKey: ["rider-documents", "queue", query], queryFn: () => riderDocuments.queue(query), ...keep });
+export const useExpiringRiderDocuments = (query: Query) =>
+  useQuery({
+    queryKey: ["rider-documents", "expiring", query],
+    queryFn: () => riderDocuments.expiring(query),
+    ...keep,
+  });
+export const useRiderDocuments = (riderId: string) =>
+  useQuery({
+    queryKey: ["rider-documents", "rider", riderId],
+    queryFn: () => riderDocuments.rider(riderId),
+    enabled: Boolean(riderId),
+  });
 export const usePlatformSettings = () =>
   useQuery({ queryKey: ["settings", "platform"], queryFn: platformSettings.get, refetchInterval: POLL_MS });
 export const useDeliveryPriceConfig = () =>

@@ -21,6 +21,7 @@ import {
   Textarea,
   cx,
 } from "@/components/kit";
+import { RiderDocumentsPanel } from "@/components/rider-documents/rider-documents-panel";
 import { phoneLabel } from "@/components/users/user-actions";
 import { LICENCE_LABEL, licenceOf, licenceTone } from "@/components/users/user-panels";
 import { users, type KycStatus, type User } from "@/lib/admin/api";
@@ -429,6 +430,9 @@ function Verification({ id }: { id: string }) {
           </div>
         </Panel>
       </div>
+
+      {/* Every document the rider's state requires; the licence above is the old review, kept in step. */}
+      <RiderDocumentsPanel riderId={id} riderName={u ? fullName(u) : ""} />
 
       {u ? (
         <>
