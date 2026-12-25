@@ -9407,19 +9407,20 @@ export interface StopPackageDto {
 
 export interface StopMerchantDto {
   /**
+   * The business riders see the order is from ("New Food order from Mama Put Kitchen"). Trimmed.
    * @minLength 1
    * @maxLength 80
    * @example "Mama Put Kitchen"
    */
   name: string;
   /**
-   * An https link to the logo (PNG, JPEG, WebP or GIF, up to 1 MB). Pickriders copies it once and serves its own copy to riders; a link we cannot fetch is a 400. Never an embedded (data:) image.
+   * An https link to the logo (PNG, JPEG, WebP or GIF, up to 1 MB). Never an embedded (data:) image. Pickriders copies it to its own storage when the order is created (POST /orders), not when a quote is made, and serves its own copy to riders. So a link Pickriders can't fetch, or that isn't such an image, only fails at order creation: a 400 on stops.{i}.merchant.logo_url, or on quote_id for an order made from a quote. POST /quotes only checks that it is an https link.
    * @maxLength 2048
    * @example "https://cdn.example.com/mpk.png"
    */
   logo_url?: string;
   /**
-   * @minLength 1
+   * Which of the merchant's outlets, shown under its name. Trimmed; an empty or blank branch reads as none (null).
    * @maxLength 80
    * @example "Independence Layout"
    */
@@ -9606,7 +9607,7 @@ export interface OrderPricingRequestDto {
    */
   min_offer_percentage?: number;
   /**
-   * Bidding only, the older way to ask for auto with strategy lowest (it still works, and the order reads as auto): this many seconds after riders are first rung, the lowest standing offer is accepted for you. With no offer by then, the order goes out at the quoted price, as a fixed-price order. Without it, offers wait for you.
+   * The older name for the auto wait, 15 to 3600 seconds; prefer auto_accept.after_s. With mode bidding it turns the order into auto with strategy lowest (it still works, and the order reads as auto): this many seconds after riders are first rung, the lowest standing offer is accepted for you, and with no offer by then the order goes out at the quoted price, as a fixed-price order. Without it, a bidding order's offers wait for you. With mode auto it is the same as auto_accept.after_s, so send one or the other, not both. Not accepted with mode fixed.
    * @min 15
    * @max 3600
    * @example 120
@@ -9703,7 +9704,7 @@ export interface OrderPricingDto {
    */
   min_offer_percentage: number | null;
   /**
-   * auto only: seconds after riders are first rung when the lowest offer is accepted for you (lowest), and when, with no offer, the order goes out at the quoted price (lowest and first).
+   * auto only: the wait, in seconds after riders are first rung, before auto picks: with lowest, the lowest offer is accepted then; with either strategy, an order with no offer by then goes out at the quoted price. Set it with pricing.auto_accept.after_s on the request (or the older pricing.auto_accept_after_s); 60 when neither is sent. null for fixed and bidding.
    * @example 120
    */
   auto_accept_after_s: number | null;
@@ -9727,11 +9728,17 @@ export interface OrderStopPackageDto {
 }
 
 export interface OrderStopMerchantDto {
-  /** @example "Mama Put Kitchen" */
+  /**
+   * Who riders see the order is from: the merchant name you sent, or your account's company name (or name) when you sent none.
+   * @example "Mama Put Kitchen"
+   */
   name: string;
   /** The logo riders see: Pickriders' own copy of the logo_url you sent, or your account's logo. */
   logo_url: string | null;
-  /** @example "Independence Layout" */
+  /**
+   * The merchant's branch you sent, shown under its name. null when you sent none.
+   * @example "Independence Layout"
+   */
   branch: string | null;
 }
 
@@ -10079,6 +10086,7 @@ export interface PublicTrackingDto {
   eta_s: number | null;
   /** Who the order is from ("Your order from Mama Put Kitchen"): the first pickup's merchant. */
   merchant: OrderStopMerchantDto | null;
+  /** What the order is, the order's category: parcel unless the business sent another. */
   category: "food" | "grocery" | "pharmacy" | "parcel" | "documents" | "laundry" | "other";
 }
 

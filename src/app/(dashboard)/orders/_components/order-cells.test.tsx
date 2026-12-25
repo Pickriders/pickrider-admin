@@ -144,3 +144,37 @@ describe("PartiesLine", () => {
     expect(container.querySelector("[role='link']")?.textContent).toBe("Released 2x");
   });
 });
+
+/** "won from 2 bids" stays on one line, exactly like "won from 1 bid". */
+describe("BidsChip under the courier", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  const bids = () =>
+    Array.from(container.querySelectorAll("[role='link']")).find((el) =>
+      el.textContent?.includes("bid"),
+    ) as HTMLSpanElement;
+
+  it.each([
+    [1, "won from 1 bid"],
+    [2, "won from 2 bids"],
+    [12, "won from 12 bids"],
+  ])("keeps %i bid(s) on one line that cannot shrink", (offersCount, label) => {
+    act(() => root.render(<CourierCell order={order({ offersCount, riderReleaseCount: 1 })} size={24} />));
+    expect(bids().textContent).toBe(label);
+    expect(bids().className).toContain("whitespace-nowrap");
+    expect(bids().className).toContain("shrink-0");
+    // The Released chip keeps its own place beside the courier, never stacked over the bids.
+    expect(container.querySelector("[data-testid='courier-cell']")?.lastElementChild?.textContent).toBe("Released 1x");
+  });
+});

@@ -58,6 +58,8 @@ const SECTION_ACCESS: Record<string, AdminRole[]> = {
   "/emails": PLATFORM_STAFF_ROLES,
   "/delivery-price": PLATFORM_STAFF_ROLES,
   "/coupons": PLATFORM_STAFF_ROLES,
+  // Referral programmes and every referral: PlatformReadRoles on the core.
+  "/referrals": PLATFORM_STAFF_ROLES,
   "/achievements": PLATFORM_STAFF_ROLES,
   "/admin": GROWTH,
 };
@@ -93,6 +95,8 @@ export const ACTION_ROLES = {
   "finance.treasury": TREASURY,
   // Growth
   "coupon.manage": GROWTH,
+  /** Create, edit, start, pause and end referral programmes, and stop a referral paying (PlatformGrowthRoles). */
+  "referral.manage": GROWTH,
   "badge.manage": GROWTH,
   "broadcast.send": GROWTH,
   "announcement.manage": GROWTH,

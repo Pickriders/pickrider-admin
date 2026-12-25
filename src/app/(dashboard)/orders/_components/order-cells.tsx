@@ -331,7 +331,7 @@ export function BidsChip({
       }}
       title="See every bid on this order"
       className={cx(
-        "inline-flex w-fit cursor-pointer items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink-muted transition-colors",
+        "inline-flex w-fit shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink-muted transition-colors",
         "hover:border-line-strong hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
       )}
     >
