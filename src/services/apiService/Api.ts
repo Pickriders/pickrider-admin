@@ -55,12 +55,14 @@ import {
   AdminConfirmPhoneChangeData,
   AdminCreateAnnouncementData,
   AdminCreateDeveloperIncidentData,
+  AdminCreateReferralProgramData,
   AdminCreateRiderDocumentTypeData,
   AdminCreateStaffInvitationsData,
   AdminCreateTeamData,
   AdminCreateUserData,
   AdminCreateUserRequestDto,
   AdminDeleteAnnouncementData,
+  AdminDeveloperPricingStatsData,
   AdminDropHandoffRiderData,
   AdminDropHandoffRiderRequestDto,
   AdminEraseUserData,
@@ -78,6 +80,7 @@ import {
   AdminGetMessageData,
   AdminGetMyProfileData,
   AdminGetOwnProfileData,
+  AdminGetReferralProgramData,
   AdminGetRiderAchievementsData,
   AdminGetRiderDeliveryMapData,
   AdminGetRiderDeliveryMapParams,
@@ -125,6 +128,10 @@ import {
   AdminListMessagesParams,
   AdminListOrderHandoffsData,
   AdminListOrderMessagesData,
+  AdminListReferralProgramsData,
+  AdminListReferralProgramsParams,
+  AdminListReferralsData,
+  AdminListReferralsParams,
   AdminListRiderDocumentTypesData,
   AdminListRiderReleasesData,
   AdminListSessionsData,
@@ -153,9 +160,11 @@ import {
   AdminRaiseHandoffBonusData,
   AdminRaiseHandoffBonusRequestDto,
   AdminRebuildRiderRatingsData,
+  AdminReferralProgramStatsData,
   AdminRefreshRequestDto,
   AdminRefreshSessionData,
   AdminRejectDeveloperLiveData,
+  AdminRejectReferralData,
   AdminRemoveStaffData,
   AdminRemoveUserPhotoData,
   AdminResendStaffInvitationData,
@@ -180,6 +189,7 @@ import {
   AdminSendTestAlertEmailData,
   AdminSendTestEmailsData,
   AdminSetEmailTemplateEnabledData,
+  AdminSetReferralProgramStatusData,
   AdminSetWithdrawalRestrictionData,
   AdminSignOutStaffData,
   AdminStaffActivityData,
@@ -204,6 +214,7 @@ import {
   AdminUpdateMyPhotoData,
   AdminUpdateOrderStatusRequestDto,
   AdminUpdateOwnNameData,
+  AdminUpdateReferralProgramData,
   AdminUpdateRiderDocumentTypeData,
   AdminUpdateSettlementAccountData,
   AdminUpdateStaffInvitationData,
@@ -216,6 +227,8 @@ import {
   AnalyticsParams,
   AnswerStoreInterestData,
   ApplyOrderCouponData,
+  ApplyReferralCodeData,
+  ApplyReferralCodeRequestDto,
   ApproveDriversLicenseSubmissionData,
   AssignData,
   AssignIssueRequestDto,
@@ -274,6 +287,7 @@ import {
   CreateIssueData,
   CreateIssueRequestDto,
   CreateOrderPaymentLinkData,
+  CreateReferralProgramRequestDto,
   CreateRiderDocumentTypeRequestDto,
   CreateSingleOrderData,
   CreateSingleOrderDto,
@@ -381,6 +395,7 @@ import {
   GetMyIssueData,
   GetMyMapData,
   GetMyMapParams,
+  GetMyReferralProgramData,
   GetNearbyRidersCountData,
   GetNearbyRidersCountParams,
   GetNotificationsData,
@@ -509,6 +524,8 @@ import {
   PeakHoursData,
   PeakHoursParams,
   PreviewEmailTemplateRequestDto,
+  PreviewReferralCodeData,
+  PreviewReferralCodeParams,
   PreviewStaffInvitationData,
   ProviderFeeRowsData,
   ProviderFeeRowsParams,
@@ -540,6 +557,7 @@ import {
   RegisterLiveActivityTokenDto,
   RegisterLivePushToStartTokenData,
   RegisterPushToStartTokenDto,
+  RejectReferralRequestDto,
   RejectVehicleData,
   ReleaseOrderRiderData,
   ReleaseRiderRequestDto,
@@ -597,6 +615,7 @@ import {
   SetDispatchPausedData,
   SetEmailTemplateEnabledRequestDto,
   SetPinData,
+  SetReferralProgramStatusRequestDto,
   SetWithdrawalPinDto,
   StaffInvitationTokenRequestDto,
   StartAdminEmailChangeRequestDto,
@@ -672,6 +691,7 @@ import {
   UpdatePriorityData,
   UpdateProfilePhotoData,
   UpdateProfileRequestDto,
+  UpdateReferralProgramRequestDto,
   UpdateRiderDocumentTypeRequestDto,
   UpdateSettlementAccountData,
   UpdateSettlementAccountRequestDto,
@@ -2754,7 +2774,7 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
    * @name GetRiderOrder
    * @request GET:/api/v1/users/me/orders/{orderId}
    * @secure
-   * @response `200` `GetRiderOrderData`
+   * @response `200` `GetRiderOrderData` The order as the rider sees it, with storeInvite when the store may ask
    */
   getRiderOrder = (orderId: string, params: RequestParams = {}) =>
     this.request<GetRiderOrderData, any>({
@@ -4757,6 +4777,220 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
     this.request<AdminRebuildRiderRatingsData, any>({
       path: `/api/v1/admins/reviews/ratings/rebuild`,
       method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags referrals
+   * @name GetMyReferralProgram
+   * @summary My referral code, the programmes running in my country (the offer to show) and my totals
+   * @request GET:/api/v1/referrals/me
+   * @secure
+   * @response `200` `GetMyReferralProgramData`
+   */
+  getMyReferralProgram = (params: RequestParams = {}) =>
+    this.request<GetMyReferralProgramData, any>({
+      path: `/api/v1/referrals/me`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags referrals
+   * @name ApplyReferralCode
+   * @summary Add a friend’s code after signing up: within 7 days of joining and before the first completed order or delivery
+   * @request POST:/api/v1/referrals/me/code
+   * @secure
+   * @response `200` `ApplyReferralCodeData`
+   * @response `201` `ApplyReferralCodeResponseDto`
+   */
+  applyReferralCode = (data: ApplyReferralCodeRequestDto, params: RequestParams = {}) =>
+    this.request<ApplyReferralCodeData, any>({
+      path: `/api/v1/referrals/me/code`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags referrals
+   * @name PreviewReferralCode
+   * @summary Public: is this code real, whose is it (first name) and what does the new person get
+   * @request GET:/api/v1/referrals/code/{code}
+   * @response `200` `PreviewReferralCodeData`
+   */
+  previewReferralCode = ({ code, ...query }: PreviewReferralCodeParams, params: RequestParams = {}) =>
+    this.request<PreviewReferralCodeData, any>({
+      path: `/api/v1/referrals/code/${code}`,
+      method: "GET",
+      query: query,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/referrals
+   * @name AdminListReferralPrograms
+   * @summary Referral programmes, newest first, with how many referrals are in each state
+   * @request GET:/api/v1/admins/referrals/programs
+   * @secure
+   * @response `200` `AdminListReferralProgramsData`
+   */
+  adminListReferralPrograms = (query: AdminListReferralProgramsParams, params: RequestParams = {}) =>
+    this.request<AdminListReferralProgramsData, any>({
+      path: `/api/v1/admins/referrals/programs`,
+      method: "GET",
+      query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/referrals
+   * @name AdminCreateReferralProgram
+   * @summary Create a programme (as a draft). The currency follows the country.
+   * @request POST:/api/v1/admins/referrals/programs
+   * @secure
+   * @response `200` `AdminCreateReferralProgramData`
+   * @response `201` `ReferralProgram`
+   */
+  adminCreateReferralProgram = (data: CreateReferralProgramRequestDto, params: RequestParams = {}) =>
+    this.request<AdminCreateReferralProgramData, any>({
+      path: `/api/v1/admins/referrals/programs`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/referrals
+   * @name AdminGetReferralProgram
+   * @request GET:/api/v1/admins/referrals/programs/{programId}
+   * @secure
+   * @response `200` `AdminGetReferralProgramData`
+   */
+  adminGetReferralProgram = (programId: string, params: RequestParams = {}) =>
+    this.request<AdminGetReferralProgramData, any>({
+      path: `/api/v1/admins/referrals/programs/${programId}`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/referrals
+   * @name AdminUpdateReferralProgram
+   * @summary Change a programme. Only people who join afterwards get the new terms.
+   * @request PATCH:/api/v1/admins/referrals/programs/{programId}
+   * @secure
+   * @response `200` `AdminUpdateReferralProgramData`
+   */
+  adminUpdateReferralProgram = (programId: string, data: UpdateReferralProgramRequestDto, params: RequestParams = {}) =>
+    this.request<AdminUpdateReferralProgramData, any>({
+      path: `/api/v1/admins/referrals/programs/${programId}`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/referrals
+   * @name AdminSetReferralProgramStatus
+   * @summary Go live (ACTIVE), pause or end. One live programme per country and audience (409 otherwise). Ending is final.
+   * @request PATCH:/api/v1/admins/referrals/programs/{programId}/status
+   * @secure
+   * @response `200` `AdminSetReferralProgramStatusData`
+   */
+  adminSetReferralProgramStatus = (
+    programId: string,
+    data: SetReferralProgramStatusRequestDto,
+    params: RequestParams = {},
+  ) =>
+    this.request<AdminSetReferralProgramStatusData, any>({
+      path: `/api/v1/admins/referrals/programs/${programId}/status`,
+      method: "PATCH",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/referrals
+   * @name AdminReferralProgramStats
+   * @summary How a programme is doing: joins, conversion, cash paid, coupons, top inviters
+   * @request GET:/api/v1/admins/referrals/programs/{programId}/stats
+   * @secure
+   * @response `200` `AdminReferralProgramStatsData`
+   */
+  adminReferralProgramStats = (programId: string, params: RequestParams = {}) =>
+    this.request<AdminReferralProgramStatsData, any>({
+      path: `/api/v1/admins/referrals/programs/${programId}/stats`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/referrals
+   * @name AdminListReferrals
+   * @summary Referrals, newest first, with both people (names and phones)
+   * @request GET:/api/v1/admins/referrals
+   * @secure
+   * @response `200` `AdminListReferralsData`
+   */
+  adminListReferrals = (query: AdminListReferralsParams, params: RequestParams = {}) =>
+    this.request<AdminListReferralsData, any>({
+      path: `/api/v1/admins/referrals`,
+      method: "GET",
+      query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * No description
+   *
+   * @tags admins/referrals
+   * @name AdminRejectReferral
+   * @summary Stop a waiting referral from paying (suspected abuse)
+   * @request PATCH:/api/v1/admins/referrals/{referralId}/reject
+   * @secure
+   * @response `200` `AdminRejectReferralData`
+   */
+  adminRejectReferral = (referralId: string, data: RejectReferralRequestDto, params: RequestParams = {}) =>
+    this.request<AdminRejectReferralData, any>({
+      path: `/api/v1/admins/referrals/${referralId}/reject`,
+      method: "PATCH",
       body: data,
       secure: true,
       type: ContentType.Json,
@@ -8185,6 +8419,23 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
   adminGetDeveloper = (teamId: string, params: RequestParams = {}) =>
     this.request<AdminGetDeveloperData, any>({
       path: `/api/v1/admins/developers/${teamId}`,
+      method: "GET",
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description D3, read-only: the last 30 days of the business's live orders by the pricing mode each used (each order chooses its own): how many, how many a rider took, the average time to a rider and the price against the quote. Nothing here changes a team's pricing.
+   *
+   * @tags admins/developers
+   * @name AdminDeveloperPricingStats
+   * @request GET:/api/v1/admins/developers/{teamId}/pricing-stats
+   * @secure
+   * @response `200` `AdminDeveloperPricingStatsData`
+   */
+  adminDeveloperPricingStats = (teamId: string, params: RequestParams = {}) =>
+    this.request<AdminDeveloperPricingStatsData, any>({
+      path: `/api/v1/admins/developers/${teamId}/pricing-stats`,
       method: "GET",
       secure: true,
       format: "json",
