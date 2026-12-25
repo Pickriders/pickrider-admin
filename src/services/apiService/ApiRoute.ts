@@ -8934,6 +8934,24 @@ export namespace Api {
   }
 
   /**
+   * @description Credits the team's live wallet, e.g. to refund a business after a dispute Pickriders settled in its favour (the delivery fee and the package's value). The platform wallet pays it. Finance staff and admins only, as for customer wallet adjustments and refunds. An identical credit within 10 minutes is refused (409).
+   * @tags admins/developers
+   * @name AdminCreditDeveloperWallet
+   * @request POST:/api/v1/admins/developers/{teamId}/wallet/credit
+   * @secure
+   * @response `200` `AdminCreditDeveloperWalletData`
+   */
+  export namespace AdminCreditDeveloperWallet {
+    export type RequestParams = {
+      teamId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = AdminDeveloperWalletCreditRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminCreditDeveloperWalletData;
+  }
+
+  /**
    * @description Every developer team. `liveStatus=PENDING` is the review queue, oldest request first.
    * @tags admins/developers
    * @name AdminListDevelopers
@@ -8997,24 +9015,6 @@ export namespace Api {
     export type RequestBody = never;
     export type RequestHeaders = {};
     export type ResponseBody = AdminDeveloperPricingStatsData;
-  }
-
-  /**
-   * @description Credits the team's live wallet, e.g. to refund a business after a dispute Pickriders settled in its favour (the delivery fee and the package's value). The platform wallet pays it. Finance staff and admins only, as for customer wallet adjustments and refunds. An identical credit within 10 minutes is refused (409).
-   * @tags admins/developers
-   * @name AdminCreditDeveloperWallet
-   * @request POST:/api/v1/admins/developers/{teamId}/wallet/credit
-   * @secure
-   * @response `200` `AdminCreditDeveloperWalletData`
-   */
-  export namespace AdminCreditDeveloperWallet {
-    export type RequestParams = {
-      teamId: string;
-    };
-    export type RequestQuery = {};
-    export type RequestBody = AdminDeveloperWalletCreditRequestDto;
-    export type RequestHeaders = {};
-    export type ResponseBody = AdminCreditDeveloperWalletData;
   }
 
   /**

@@ -11358,6 +11358,46 @@ export interface RequestLogDetailDto {
   responseBody?: object | null;
 }
 
+export interface AdminDeveloperWalletCreditRequestDto {
+  /**
+   * Kobo, a whole number: 250000 is ₦2,500. At most ₦10,000,000 per credit.
+   * @min 1
+   * @max 1000000000
+   * @example 250000
+   */
+  amount: number;
+  /**
+   * Why. The business sees it in the transaction description, so write it for them.
+   * @minLength 5
+   * @maxLength 500
+   * @example "Rider damaged the package: delivery fee and package value"
+   */
+  reason: string;
+  /**
+   * The order this is for: its order number, id or public id (ord_…). Must be one of this team's live orders.
+   * @maxLength 64
+   * @example "PR-1042"
+   */
+  orderId?: string;
+}
+
+export interface AdminDeveloperWalletBalancesDto {
+  /** Everything in the wallet, held money included. */
+  balance: number;
+  /** Balance less held: what the team can spend now. */
+  available: number;
+  /** Held for orders in progress. A credit never changes it. */
+  held: number;
+  /** @example "NGN" */
+  currency: string;
+}
+
+export interface AdminDeveloperWalletCreditResponseDto {
+  /** The credit, as the business sees it. */
+  transaction: PublicWalletTransactionDto;
+  wallet: AdminDeveloperWalletBalancesDto;
+}
+
 export interface AdminDeveloperOwnerDto {
   id: string;
   name: string;
@@ -11640,46 +11680,6 @@ export interface AdminDeveloperPricingStatsDto {
   days: number;
   /** One row per mode, always all four, in the order fixed, bidding, auto_lowest, auto_first. */
   modes: AdminDeveloperPricingModeStatsDto[];
-}
-
-export interface AdminDeveloperWalletCreditRequestDto {
-  /**
-   * Kobo, a whole number: 250000 is ₦2,500. At most ₦10,000,000 per credit.
-   * @min 1
-   * @max 1000000000
-   * @example 250000
-   */
-  amount: number;
-  /**
-   * Why. The business sees it in the transaction description, so write it for them.
-   * @minLength 5
-   * @maxLength 500
-   * @example "Rider damaged the package: delivery fee and package value"
-   */
-  reason: string;
-  /**
-   * The order this is for: its order number, id or public id (ord_…). Must be one of this team's live orders.
-   * @maxLength 64
-   * @example "PR-1042"
-   */
-  orderId?: string;
-}
-
-export interface AdminDeveloperWalletBalancesDto {
-  /** Everything in the wallet, held money included. */
-  balance: number;
-  /** Balance less held: what the team can spend now. */
-  available: number;
-  /** Held for orders in progress. A credit never changes it. */
-  held: number;
-  /** @example "NGN" */
-  currency: string;
-}
-
-export interface AdminDeveloperWalletCreditResponseDto {
-  /** The credit, as the business sees it. */
-  transaction: PublicWalletTransactionDto;
-  wallet: AdminDeveloperWalletBalancesDto;
 }
 
 export interface DeveloperLiveDecisionRequestDto {
@@ -14718,6 +14718,8 @@ export type DeveloperListRequestLogsData = RequestLogListDto;
 
 export type DeveloperGetRequestLogData = RequestLogDetailDto;
 
+export type AdminCreditDeveloperWalletData = AdminDeveloperWalletCreditResponseDto;
+
 export interface AdminListDevelopersParams {
   /** PENDING lists the review queue, oldest request first. */
   liveStatus?: "NOT_REQUESTED" | "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
@@ -14739,8 +14741,6 @@ export type AdminListDevelopersData = ListAdminDevelopersResponseDto;
 export type AdminGetDeveloperData = AdminDeveloperDetailDto;
 
 export type AdminDeveloperPricingStatsData = AdminDeveloperPricingStatsDto;
-
-export type AdminCreditDeveloperWalletData = AdminDeveloperWalletCreditResponseDto;
 
 export type AdminApproveDeveloperLiveData = AdminDeveloperDetailDto;
 
