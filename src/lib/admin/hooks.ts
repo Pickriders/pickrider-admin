@@ -4,6 +4,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, keepPreviousDa
 import { useEffect } from "react";
 import { toast } from "sonner";
 
+import { naira } from "./format";
 import { errorMessage } from "./http";
 import {
   achievements,
@@ -793,6 +794,20 @@ function useCursorList<T extends { id: string }>(
   });
   return { ...query, rows: query.data?.pages.flatMap((page) => page.data) ?? [] };
 }
+/**
+ * Credits a team's live wallet (a dispute refund). Refreshes the whole team page (wallet, history, activity) and the
+ * platform wallet, which pays it.
+ */
+export const useCreditDeveloperWallet = (teamId: string, onSuccess?: () => void) =>
+  useAction(
+    (body: import("@/services").AdminDeveloperWalletCreditRequestDto) => developers.creditWallet(teamId, body),
+    {
+      success: (data) => `Credited ${naira(data.transaction.amount)} to the live wallet`,
+      invalidate: ["developers", ["finance", "platform-wallet"], "transactions"],
+      onSuccess,
+    },
+  );
+
 export const useDeveloperUsage = (teamId: string, livemode: boolean, period: DeveloperUsagePeriod) =>
   useQuery({
     queryKey: ["developers", "usage", teamId, livemode, period],

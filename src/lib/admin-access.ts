@@ -107,6 +107,8 @@ export const ACTION_ROLES = {
   "alert.handle": OPS,
   // Developer API teams: live-access decisions, suspensions and key revokes (finance can only look)
   "developer.manage": OPS,
+  /** Credit a team's live wallet, e.g. a dispute refund (POST admins/developers/:teamId/wallet/credit: PlatformFinanceRoles). */
+  "developer.creditWallet": FINANCE,
   // The public status page: opening incidents and posting updates (finance can look)
   "incident.manage": OPS,
   // Admin section
