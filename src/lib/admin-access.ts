@@ -77,6 +77,10 @@ export const ACTION_ROLES = {
   "user.photo": OPS,
   "user.create": ADMINS,
   "licence.review": OPS,
+  /** Approve or turn down a rider's document (PATCH admins/rider-documents/riders/:id/:type/review: PlatformOpsRoles). */
+  "riderDocument.review": OPS,
+  /** Document types and each state's requirements (admins/rider-documents types and states: PlatformAdminRoles). */
+  "riderDocument.configure": ADMINS,
   "wallet.adjust": FINANCE,
   "wallet.refund": FINANCE,
   "wallet.settlementAccount": TREASURY,

@@ -20,6 +20,8 @@ export const ALERT_TYPE_LABEL: Record<string, string> = {
   RIDER_AUTO_PAUSED: "Rider paused",
   // A store fleet rider's held earning can't be released into their wallet (it is suspended or disabled).
   FLEET_PAY_BLOCKED: "Store rider payout blocked (wallet not active)",
+  // A document the rider's state requires expired or was never sent; lifted by the core once it's approved.
+  RIDER_DOCUMENTS_PAUSED: "Rider paused for documents",
 };
 
 /** Types whose alerts are URGENT, for digests (which carry the type only). */
@@ -49,6 +51,8 @@ export function digestTitle(type: string, count: number) {
       return `${n} rider${count === 1 ? "" : "s"} releasing orders often`;
     case "RIDER_AUTO_PAUSED":
       return `${n} rider${count === 1 ? "" : "s"} paused for too many releases`;
+    case "RIDER_DOCUMENTS_PAUSED":
+      return `${n} rider${count === 1 ? "" : "s"} paused for missing or expired documents`;
     case "FLEET_PAY_BLOCKED":
       return `${n} store rider payout${count === 1 ? "" : "s"} blocked by an inactive wallet`;
     default:

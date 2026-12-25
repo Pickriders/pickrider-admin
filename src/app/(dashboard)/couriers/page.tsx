@@ -6,6 +6,7 @@ import {
   Banknote,
   Bike,
   Clock,
+  FileText,
   Lock,
   Megaphone,
   Package,
@@ -578,6 +579,11 @@ export default function CouriersPage() {
       <PageHeader
         title="Couriers"
         description="Riders ranked by what they deliver. Verify licences, pause dispatch and fix balances from here."
+        actions={
+          <LinkButton href="/couriers/documents" variant="outline" icon={FileText}>
+            Documents
+          </LinkButton>
+        }
       />
       <Suspense fallback={<CouriersListFallback />}>
         <CouriersList />

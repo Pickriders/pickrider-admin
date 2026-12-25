@@ -994,6 +994,49 @@ export const featureFlags = {
     apiService.adminUpdateFeatureFlag(key, { enabled }),
 };
 
+// ── Rider documents ───────────────────────────────────────────────────────────
+
+/**
+ * What each state requires riders to hold (backend-api src/rider-documents): the catalog of document
+ * types, each state's requirements and timings, the review queue, a rider's documents, and what is
+ * expiring. Typed straight off the generated client.
+ */
+export type {
+  RiderDocumentTypeDto as RiderDocumentType,
+  StateRiderDocumentsDto as StateRiderDocuments,
+  RiderDocumentsDto as RiderDocuments,
+  RiderDocumentStatusDto as RiderDocumentStatus,
+  RiderDocumentQueueItemDto as RiderDocumentQueueItem,
+  RiderDocumentExpiringItemDto as RiderDocumentExpiringItem,
+  CreateRiderDocumentTypeRequestDto as CreateRiderDocumentTypeInput,
+  UpdateRiderDocumentTypeRequestDto as UpdateRiderDocumentTypeInput,
+  UpdateStateRiderDocumentsRequestDto as UpdateStateRiderDocumentsInput,
+  ReviewRiderDocumentRequestDto as ReviewRiderDocumentInput,
+} from "@/services";
+export { RiderDocumentState, RiderDocumentDecision, RiderDocumentSubmissionStatus } from "@/services";
+
+export const riderDocuments = {
+  types: () => apiService.adminListRiderDocumentTypes(),
+  createType: (body: import("@/services").CreateRiderDocumentTypeRequestDto) =>
+    apiService.adminCreateRiderDocumentType(body),
+  updateType: (key: string, body: import("@/services").UpdateRiderDocumentTypeRequestDto) =>
+    apiService.adminUpdateRiderDocumentType(key, body),
+  stateRules: (stateId: string) => apiService.adminGetStateRiderDocuments(stateId),
+  setStateRules: (stateId: string, body: import("@/services").UpdateStateRiderDocumentsRequestDto) =>
+    apiService.adminUpdateStateRiderDocuments(stateId, body),
+  queue: (query: Query) =>
+    page<import("@/services").RiderDocumentQueueItemDto & Record<string, unknown>>(
+      apiService.adminRiderDocumentQueue(params(query)),
+    ),
+  expiring: (query: Query) =>
+    page<import("@/services").RiderDocumentExpiringItemDto & Record<string, unknown>>(
+      apiService.adminExpiringRiderDocuments(params(query)),
+    ),
+  rider: (riderId: string) => apiService.adminGetRiderDocuments(riderId),
+  review: (riderId: string, typeKey: string, body: import("@/services").ReviewRiderDocumentRequestDto) =>
+    apiService.adminReviewRiderDocument(riderId, typeKey, body),
+};
+
 export const deliveryPrice = {
   analytics: (query?: Query) => as<Record<string, unknown>>(apiService.analytics(params(query))),
   config: () => as<Record<string, unknown>>(apiService.adminConfig()),
@@ -2012,6 +2055,12 @@ export type {
   DeveloperMonitoringWindowDto as DeveloperMonitoringWindow,
 } from "@/services";
 export type DeveloperLiveStatus = import("@/services").AdminDeveloperRowDto["liveStatus"];
+/** How riders were priced on an order: each order picks its own through the API (fixed when it sends none). */
+export type DeveloperPricingMode = import("@/services").AdminDeveloperPricingModeStatsDto["pricingMode"];
+export type {
+  AdminDeveloperPricingStatsDto as DeveloperPricingStats,
+  AdminDeveloperPricingModeStatsDto as DeveloperPricingModeStats,
+} from "@/services";
 export type {
   AdminDeveloperSettingsDto as DeveloperSettings,
   AdminDeveloperInvitationDto as DeveloperInvitation,
@@ -2027,10 +2076,15 @@ export type {
 export type DeveloperUsagePeriod = import("@/services").UsageDto["period"];
 
 export const developers = {
-  /** liveStatus=PENDING is the review queue, oldest request first; search matches name, handle, company or email. */
+  /**
+   * liveStatus=PENDING is the review queue, oldest request first; search matches name, handle, company or email.
+   * pricingMode narrows to teams whose live orders in the last 30 days mostly used that mode.
+   */
   list: (query: Query) =>
     page<import("@/services").AdminDeveloperRowDto>(apiService.adminListDevelopers(params(query))),
   get: (teamId: string) => apiService.adminGetDeveloper(teamId),
+  /** Read-only: the last 30 days of live orders by the pricing mode each used. Always all four modes, kobo amounts. */
+  pricingStats: (teamId: string) => apiService.adminDeveloperPricingStats(teamId),
   approve: (teamId: string) => apiService.adminApproveDeveloperLive(teamId),
   reject: (teamId: string, reason: string) => apiService.adminRejectDeveloperLive(teamId, { reason }),
   /** Live mode only: test keys keep working. */
