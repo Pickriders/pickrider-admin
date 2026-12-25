@@ -86,6 +86,16 @@ describe("alert copy", () => {
     expect(URGENT_ALERT_TYPES.has("FLEET_PAY_BLOCKED")).toBe(false);
   });
 
+  it("labels a rider paused for documents, offers it on the filter, and words its digest", () => {
+    expect(alertTypeLabel("RIDER_DOCUMENTS_PAUSED")).toBe("Rider paused for documents");
+    expect(ALERT_TYPE_OPTIONS).toEqual(
+      expect.arrayContaining([{ value: "RIDER_DOCUMENTS_PAUSED", label: "Rider paused for documents" }]),
+    );
+    expect(digestTitle("RIDER_DOCUMENTS_PAUSED", 2)).toBe("2 riders paused for missing or expired documents");
+    // The core lifts it once the document is approved: no manual "unpause" link.
+    expect(riderUnpauseHref({ type: "RIDER_DOCUMENTS_PAUSED", riderId: "r1" })).toBeNull();
+  });
+
   it("links a paused rider alert to the rider page with the resume dialog, and nothing else", () => {
     expect(riderUnpauseHref({ type: "RIDER_AUTO_PAUSED", riderId: "r1" })).toBe("/couriers/r1/details?resume=dispatch");
     expect(riderUnpauseHref({ type: "RIDER_AUTO_PAUSED" })).toBeNull();

@@ -246,6 +246,9 @@ describe("apiService session interceptor", () => {
   it("the session keeper refreshes ahead of expiry, before any request meets a 401", async () => {
     jest.useFakeTimers();
     try {
+      // A JWT's exp is in whole seconds: start the clock on a second, or the token expires up to 999 ms early and,
+      // with a jitter near its 10s maximum, the refresh lands just before the "not yet" check below.
+      jest.setSystemTime(Math.ceil(Date.now() / 1000) * 1000);
       const now = Date.now();
       cookieJar[STORAGE.accessToken] = jwt(now + 15 * 60_000, "first");
       cookieJar[STORAGE.refreshToken] = "refresh-1";

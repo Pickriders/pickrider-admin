@@ -3163,6 +3163,12 @@ export interface OrderLocation {
   senderName?: string;
   senderPhone?: string;
   senderPhoto?: string;
+  /** Business pickups: who the order is from ("Mama Put Kitchen") */
+  merchantName?: string;
+  /** Business pickups: the business's logo, hosted by Pickriders */
+  merchantLogo?: string;
+  /** Business pickups: the branch ("Independence Layout") */
+  merchantBranch?: string;
   amountTo: number;
   distanceTo: number;
   currency: string;
@@ -3373,6 +3379,37 @@ export interface HandoffViewDto {
   compensationAmount?: number;
   /** FROM: nobody has taken it for a while and support was alerted; show "Chat with support" */
   needsSupport?: boolean;
+}
+
+/** Business orders: what it is */
+export enum OrderCategory {
+  FOOD = "FOOD",
+  GROCERY = "GROCERY",
+  PHARMACY = "PHARMACY",
+  PARCEL = "PARCEL",
+  DOCUMENTS = "DOCUMENTS",
+  LAUNDRY = "LAUNDRY",
+  OTHER = "OTHER",
+}
+
+export interface OrderMerchant {
+  /** The business ("Mama Put Kitchen"), or the account's company name */
+  name: string;
+  /** Its logo, hosted by Pickriders; null without one */
+  logo: string | null;
+  /** The branch ("Independence Layout"); null without one */
+  branch: string | null;
+}
+
+export interface OrderRiderPricing {
+  /** Accept or decline the price shown; any amount sent with an offer is ignored */
+  isFixedPrice: boolean;
+  /** Bidding: the least you may offer, in kobo (your fee) */
+  minOffer: number | null;
+  /** Bidding: the most you may offer, in kobo (your fee) */
+  maxOffer: number | null;
+  /** The first offer inside the range gets the order, at once ("The first fair offer…") */
+  acceptsFirstOffer: boolean;
 }
 
 export interface OrderStoreInvite {
@@ -3670,6 +3707,14 @@ export interface Order {
   canHandoff?: boolean;
   /** Rider view: the live (or latest) handoff on this order involving you, or null */
   handoff?: HandoffViewDto | null;
+  /** Business orders: what it is */
+  category?: OrderCategory;
+  /** Business orders: who the order is from */
+  merchant?: OrderMerchant;
+  /** Rider views: how you may price this order */
+  riderPricing?: OrderRiderPricing;
+  /** Rider views: BUSINESS for an order a business sent through the Pickriders API; absent otherwise */
+  source?: "BUSINESS";
   /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
   storeInvite?: OrderStoreInvite;
   /** Storefront multi-store run: the store's reference for it */
@@ -5151,6 +5196,14 @@ export interface OrderListItemResponseDto {
   canHandoff?: boolean;
   /** Rider view: the live (or latest) handoff on this order involving you, or null */
   handoff?: HandoffViewDto | null;
+  /** Business orders: what it is */
+  category?: OrderCategory;
+  /** Business orders: who the order is from */
+  merchant?: OrderMerchant;
+  /** Rider views: how you may price this order */
+  riderPricing?: OrderRiderPricing;
+  /** Rider views: BUSINESS for an order a business sent through the Pickriders API; absent otherwise */
+  source?: "BUSINESS";
   /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
   storeInvite?: OrderStoreInvite;
   /** Storefront multi-store run: the store's reference for it */
@@ -6462,6 +6515,14 @@ export interface ForceAssignRiderResponseDto {
   canHandoff?: boolean;
   /** Rider view: the live (or latest) handoff on this order involving you, or null */
   handoff?: HandoffViewDto | null;
+  /** Business orders: what it is */
+  category?: OrderCategory;
+  /** Business orders: who the order is from */
+  merchant?: OrderMerchant;
+  /** Rider views: how you may price this order */
+  riderPricing?: OrderRiderPricing;
+  /** Rider views: BUSINESS for an order a business sent through the Pickriders API; absent otherwise */
+  source?: "BUSINESS";
   /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
   storeInvite?: OrderStoreInvite;
   /** Storefront multi-store run: the store's reference for it */
@@ -6748,6 +6809,180 @@ export interface CompleteLocationRequestDto {
   recipientPhone?: string;
 }
 
+export interface CompleteOrderResponseDto {
+  userId?: string;
+  riderId?: string;
+  eligibleRiderIds?: string[];
+  vehicleId?: string;
+  couponId?: string;
+  businessId?: string;
+  teamId?: string;
+  /** @default true */
+  livemode?: boolean;
+  reference?: string;
+  metadata?: object;
+  quoteId?: string;
+  developerDispatch?: "auto" | "manual";
+  /** @format date-time */
+  developerDispatchedAt?: string;
+  testOptions?: object;
+  developerBidding?: object;
+  transactionIds?: string[];
+  type: "SINGLE" | "BATCH" | "BULK";
+  /** @default "INITIATED" */
+  status: "INITIATED" | "ACCEPTED" | "ON_GOING" | "COMPLETED" | "CANCELLED";
+  /** @default "PENDING" */
+  paymentStatus: "PENDING" | "PAID" | "FAILED" | "REFUNDED";
+  cancelledBy?: "USER" | "RIDER" | "ADMIN";
+  /** @default 0 */
+  totalAmount?: number;
+  /** @default 0 */
+  discount?: number;
+  /** @default 0 */
+  discountAmount?: number;
+  /** @default "PERCENTAGE" */
+  discountType?: "FIXED" | "PERCENTAGE";
+  /** @default 0 */
+  serviceCharge?: number;
+  /** @default 0 */
+  totalAmountPayable?: number;
+  totalLocations: number;
+  /** @default 0 */
+  confirmedLocations?: number;
+  /** @default 0 */
+  cancelledLocations?: number;
+  /** @default 0 */
+  ongoingLocations?: number;
+  /** @format date-time */
+  startedAt?: string;
+  /** @format date-time */
+  paidDate?: string;
+  /** @format date-time */
+  acceptedAt?: string;
+  /** @format date-time */
+  completedAt?: string;
+  /** @format date-time */
+  cancelledAt?: string;
+  cancellationReason?: string;
+  locations?: OrderLocation[];
+  orderNumber: string;
+  /** @default false */
+  isScheduled: boolean;
+  /** @default false */
+  autoAcceptOffer: boolean;
+  /** @default 0 */
+  minimumOfferPercentage: number;
+  /** @default 40 */
+  maxRiderSurgePercentage: number;
+  negotiatedAmount: number;
+  offers: Offer[];
+  locationUpdates?: OrderLocationUpdate[];
+  currency: string;
+  /** @format date-time */
+  scheduledFor?: string;
+  countryCode?: string;
+  stateCode?: string;
+  /** @format date-time */
+  scheduleDispatchedAt?: string;
+  /** @format date-time */
+  scheduleLastRungAt?: string;
+  scheduleRingCount?: number;
+  scheduleRemindersSent?: string[];
+  color?: string;
+  title?: string;
+  isQueued?: boolean;
+  /** @format date-time */
+  queuedAt?: string;
+  business?: Business;
+  user?: User;
+  vehicle?: Vehicle;
+  rider?: User;
+  coupon?: Coupon;
+  transactions?: Transaction[];
+  review?: Review;
+  channel?: string;
+  storefrontVendorId?: string;
+  /** @default 0 */
+  foodValue?: number;
+  /** @default 0 */
+  vendorCommissionRate?: number;
+  callbackUrl?: string;
+  dispatchState?: object;
+  /** @format date-time */
+  lastRefundAt?: string;
+  /** @format date-time */
+  tripPaidAt?: string;
+  tripPayRiderId?: string;
+  tripPayAmount?: number;
+  riderReleaseCount?: number;
+  lastRiderRelease?: OrderLastRiderRelease;
+  /** Rider view: the order is accepted and the pickup is not done, so the rider may release it */
+  canRelease?: boolean;
+  /**
+   * Rider view: until when a release is free (2 minutes after accepting); null once it counts, including as soon as the rider has arrived at the pickup
+   * @format date-time
+   */
+  releaseFreeUntil?: string | null;
+  /** Rider view: counted releases the rider has left today */
+  releasesLeftToday?: number;
+  handoffCount?: number;
+  /** Every time the order moved to another rider after pickup, oldest first */
+  riderChanges?: OrderRiderChange[];
+  /** Rider view: picked up and on the way, so the rider may hand it to another rider */
+  canHandoff?: boolean;
+  /** Rider view: the live (or latest) handoff on this order involving you, or null */
+  handoff?: HandoffViewDto | null;
+  /** Business orders: what it is */
+  category?: OrderCategory;
+  /** Business orders: who the order is from */
+  merchant?: OrderMerchant;
+  /** Rider views: how you may price this order */
+  riderPricing?: OrderRiderPricing;
+  /** Rider views: BUSINESS for an order a business sent through the Pickriders API; absent otherwise */
+  source?: "BUSINESS";
+  /** Only on a completed store delivery the store may ask about: "Want to be a regular rider for {storeName}?". Answer with POST /orders/{orderId}/store-interest. No field, no question */
+  storeInvite?: OrderStoreInvite;
+  /** Storefront multi-store run: the store's reference for it */
+  storefrontExternalRef?: string;
+  /** Storefront multi-store run (POST /orders/bulk): each pickup stop with the externalRef sent for it */
+  pickups?: OrderPickupRef[];
+  /** Staff only: the dispatch bonus with its funding split and audit trail. Absent from rider and customer views */
+  dispatchBonus?: OrderDispatchBonus;
+  /** The dispatch bonus (sub-units) on top of the agreed price. In a rider view (baseAmount present) negotiatedAmount already includes it: show it as "+bonus" */
+  bonusAmount?: number;
+  /** Rider view of an order with a dispatch bonus: the agreed price without it (negotiatedAmount - bonusAmount). Never stored */
+  baseAmount?: number;
+  /** Staff only: the store's own-riders terms snapshotted at ring time. Absent from every other view */
+  fleetTerms?: OrderFleetTerms;
+  /** Staff only: the pickup bonus the accepted rider is owed. Absent from every other view */
+  pickupBonus?: OrderPickupBonus;
+  /** Rider view only: your pickup bonus (sub-units) for riding to the pickup, already included in negotiatedAmount. Never stored */
+  pickupBonusAmount?: number;
+  /** Rider view only: present when you are paid on the store's own-riders terms (held until the store's payout time). negotiatedAmount is then your pay. Never stored */
+  fleetPay?: RiderFleetPayView;
+  /** Stacking: the orders the rider was already carrying when this order was assigned to them */
+  stackedWithOrderIds?: string[];
+  /**
+   * Stacking: when this order was assigned on top of other orders
+   * @format date-time
+   */
+  stackedAt?: string;
+  /** Stacking: the mode that let the rider take this order on top of others. Unset when they held other orders but simply had room under maxActiveOrders */
+  stackMode?: OrderStackMode;
+  /** Stacking: present while deliveries the rider took before this order are still under way (stopsFirst of them come first). Absent otherwise */
+  stack?: OrderStackPosition;
+  /** The order chat for you: unread count and whether it is open. Null when the order has no chat */
+  chat?: OrderChatStateDto | null;
+  paymentToken?: string;
+  externalPaymentReference?: string;
+  externalPaymentUrl?: string;
+  _id: string;
+  /** @format date-time */
+  createdAt: string;
+  /** @format date-time */
+  updatedAt: string;
+}
+
 export interface QueuedOrderStackFitDto {
   /** Stacking: the mode that let the rider take this order on top of others. Unset when they held other orders but simply had room under maxActiveOrders */
   mode: OrderStackMode;
@@ -6884,6 +7119,14 @@ export interface QueuedOrderResponseDto {
   canHandoff?: boolean;
   /** Rider view: the live (or latest) handoff on this order involving you, or null */
   handoff?: HandoffViewDto | null;
+  /** Business orders: what it is */
+  category?: OrderCategory;
+  /** Business orders: who the order is from */
+  merchant?: OrderMerchant;
+  /** Rider views: how you may price this order */
+  riderPricing?: OrderRiderPricing;
+  /** Rider views: BUSINESS for an order a business sent through the Pickriders API; absent otherwise */
+  source?: "BUSINESS";
   /** Rider view of a completed store order: the store may ask you to ride for it regularly (POST /orders/{orderId}/store-interest). Absent when it may not */
   storeInvite?: OrderStoreInvite;
   /** Storefront multi-store run: the store's reference for it */
@@ -7693,7 +7936,7 @@ export enum AdminAlertResolution {
 
 export interface AdminAlertDto {
   id: string;
-  /** HANDOFF_ACCIDENT, HANDOFF_NO_RIDER, HANDOFF_CODE_LOCKOUT, RIDER_FREQUENT_RELEASES, RIDER_AUTO_PAUSED, FLEET_PAY_BLOCKED (open list) */
+  /** HANDOFF_ACCIDENT, HANDOFF_NO_RIDER, HANDOFF_CODE_LOCKOUT, RIDER_FREQUENT_RELEASES, RIDER_AUTO_PAUSED, FLEET_PAY_BLOCKED, RIDER_DOCUMENTS_PAUSED (open list) */
   type: string;
   severity: AdminAlertSeverity;
   status: AdminAlertStatus;
@@ -8458,6 +8701,7 @@ export interface ListTeamsResponseDto {
 
 export enum FeatureFlagKey {
   DeveloperApiBidding = "developer-api-bidding",
+  RiderDocumentEnforcement = "rider-document-enforcement",
 }
 
 export interface FeatureFlagUpdatedByDto {
@@ -8488,6 +8732,262 @@ export interface FeatureFlagResponseDto {
 export interface UpdateFeatureFlagRequestDto {
   /** Turn the feature on (true) or off (false) */
   enabled: boolean;
+}
+
+export interface RiderDocumentTypeDto {
+  /** @example "drivers-licence" */
+  key: string;
+  /** @example "Driver's licence" */
+  name: string;
+  instructions: string;
+  hasNumber: boolean;
+  numberLabel: string;
+  hasExpiry: boolean;
+  /** 1, or 2 for front and back */
+  photos: number;
+  active: boolean;
+}
+
+export enum RiderDocumentState {
+  VALID = "VALID",
+  MISSING = "MISSING",
+  PENDING_REVIEW = "PENDING_REVIEW",
+  REJECTED = "REJECTED",
+  NEEDS_EXPIRY = "NEEDS_EXPIRY",
+  EXPIRED = "EXPIRED",
+}
+
+export interface ApprovedRiderDocumentDto {
+  number?: string | null;
+  files: string[];
+  /** @format date-time */
+  expiresAt?: string | null;
+  /** @format date-time */
+  approvedAt: string;
+}
+
+export enum RiderDocumentSubmissionStatus {
+  SUBMITTED = "SUBMITTED",
+  REJECTED = "REJECTED",
+}
+
+export interface PendingRiderDocumentDto {
+  status: RiderDocumentSubmissionStatus;
+  number?: string | null;
+  files: string[];
+  /** @format date-time */
+  expiresAt?: string | null;
+  /** @format date-time */
+  submittedAt: string;
+  /** Why staff turned it down */
+  comment?: string | null;
+}
+
+export interface RiderDocumentStatusDto {
+  type: RiderDocumentTypeDto;
+  state: RiderDocumentState;
+  /** @format date-time */
+  expiresAt?: string | null;
+  /**
+   * When the rider is paused if nothing changes
+   * @format date-time
+   */
+  pauseAt?: string | null;
+  /** A newer version is waiting on staff while the approved one stands */
+  renewalPending: boolean;
+  approved?: ApprovedRiderDocumentDto | null;
+  pending?: PendingRiderDocumentDto | null;
+}
+
+export interface RiderDocumentsDto {
+  /** The rider's state, whose rules apply */
+  stateName?: string | null;
+  /** Every required document is approved and in date */
+  compliant: boolean;
+  documents: RiderDocumentStatusDto[];
+}
+
+export interface SubmitRiderDocumentRequestDto {
+  /**
+   * Required when the type has a number
+   * @minLength 3
+   * @maxLength 40
+   */
+  number?: string;
+  /** Each photo as a base64 data URI (image or PDF); as many as the type asks for */
+  files: string[];
+  /**
+   * Required when the type expires; in the future
+   * @example "2027-06-30"
+   */
+  expiresAt?: string;
+}
+
+export interface CreateRiderDocumentTypeRequestDto {
+  /**
+   * Lower-case letters, digits and dashes. Never changes.
+   * @maxLength 40
+   * @pattern /^[a-z0-9]+(-[a-z0-9]+)*$/
+   * @example "lasdri-card"
+   */
+  key: string;
+  /**
+   * @minLength 2
+   * @maxLength 80
+   * @example "LASDRI card"
+   */
+  name: string;
+  /**
+   * What to upload, shown to the rider
+   * @maxLength 500
+   */
+  instructions?: string;
+  /** The rider types in a number */
+  hasNumber?: boolean;
+  /**
+   * @maxLength 40
+   * @example "Card number"
+   */
+  numberLabel?: string;
+  /** The document has an expiry date the rider must give */
+  hasExpiry?: boolean;
+  /**
+   * Photos asked for: 1, or 2 for front and back
+   * @min 1
+   * @max 2
+   */
+  photos?: number;
+}
+
+export interface UpdateRiderDocumentTypeRequestDto {
+  /**
+   * @minLength 2
+   * @maxLength 80
+   */
+  name?: string;
+  /** @maxLength 500 */
+  instructions?: string;
+  hasNumber?: boolean;
+  /** @maxLength 40 */
+  numberLabel?: string;
+  hasExpiry?: boolean;
+  /**
+   * @min 1
+   * @max 2
+   */
+  photos?: number;
+  /** Off: no state may newly require it */
+  active?: boolean;
+}
+
+export interface StateRiderDocumentRequirementDto {
+  type: RiderDocumentTypeDto;
+  /**
+   * When this state started requiring it
+   * @format date-time
+   */
+  since: string;
+}
+
+export interface StateRiderDocumentsDto {
+  stateId: string;
+  stateName: string;
+  requirements: StateRiderDocumentRequirementDto[];
+  /** Days before expiry riders are reminded, largest first */
+  reminderDays: number[];
+  expiryGraceDays: number;
+  newRequirementGraceDays: number;
+}
+
+export interface UpdateStateRiderDocumentsRequestDto {
+  /**
+   * The document types this state requires
+   * @example ["drivers-licence","lasdri-card"]
+   */
+  typeKeys: string[];
+  /**
+   * Days before expiry to remind riders
+   * @example [30,7,1]
+   */
+  reminderDays?: number[];
+  /**
+   * Days after expiry before the rider is paused
+   * @min 0
+   * @max 90
+   * @example 0
+   */
+  expiryGraceDays?: number;
+  /**
+   * Days to provide a newly required document before being paused
+   * @min 0
+   * @max 180
+   * @example 14
+   */
+  newRequirementGraceDays?: number;
+}
+
+export interface RiderDocumentQueueItemDto {
+  riderId: string;
+  riderName: string;
+  riderPhone?: string | null;
+  type: RiderDocumentTypeDto;
+  pending: PendingRiderDocumentDto;
+  /** A renewal: an approved version is on file */
+  renewal: boolean;
+}
+
+export interface RiderDocumentQueuePageDto {
+  results: RiderDocumentQueueItemDto[];
+  totalRecords: number;
+  totalPages: number;
+  currentPage: number;
+  perPageLimit: number;
+}
+
+export interface RiderDocumentExpiringItemDto {
+  riderId: string;
+  riderName: string;
+  riderPhone?: string | null;
+  stateName?: string | null;
+  type: RiderDocumentTypeDto;
+  /** @format date-time */
+  expiresAt: string;
+  expired: boolean;
+  /** The rider has sent a renewal, waiting on staff */
+  renewalPending: boolean;
+}
+
+export interface RiderDocumentExpiringPageDto {
+  results: RiderDocumentExpiringItemDto[];
+  totalRecords: number;
+  totalPages: number;
+  currentPage: number;
+  perPageLimit: number;
+}
+
+export enum RiderDocumentDecision {
+  APPROVE = "APPROVE",
+  REJECT = "REJECT",
+}
+
+export interface ReviewRiderDocumentRequestDto {
+  decision: RiderDocumentDecision;
+  /**
+   * Required to reject: shown to the rider
+   * @maxLength 300
+   */
+  comment?: string;
+  /**
+   * Corrects the expiry date the rider typed, as read from the photo
+   * @example "2027-06-30"
+   */
+  expiresAt?: string;
+  /**
+   * Corrects the number the rider typed
+   * @minLength 3
+   * @maxLength 40
+   */
+  number?: string;
 }
 
 export interface PointDto {
@@ -8905,6 +9405,28 @@ export interface StopPackageDto {
   value?: number;
 }
 
+export interface StopMerchantDto {
+  /**
+   * The business riders see the order is from ("New Food order from Mama Put Kitchen"). Trimmed.
+   * @minLength 1
+   * @maxLength 80
+   * @example "Mama Put Kitchen"
+   */
+  name: string;
+  /**
+   * An https link to the logo (PNG, JPEG, WebP or GIF, up to 1 MB). Never an embedded (data:) image. Pickriders copies it to its own storage when the order is created (POST /orders), not when a quote is made, and serves its own copy to riders. So a link Pickriders can't fetch, or that isn't such an image, only fails at order creation: a 400 on stops.{i}.merchant.logo_url, or on quote_id for an order made from a quote. POST /quotes only checks that it is an https link.
+   * @maxLength 2048
+   * @example "https://cdn.example.com/mpk.png"
+   */
+  logo_url?: string;
+  /**
+   * Which of the merchant's outlets, shown under its name. Trimmed; an empty or blank branch reads as none (null).
+   * @maxLength 80
+   * @example "Independence Layout"
+   */
+  branch?: string;
+}
+
 export interface StopInputDto {
   /**
    * @min -90
@@ -8932,6 +9454,8 @@ export interface StopInputDto {
    */
   instructions?: string;
   package?: StopPackageDto;
+  /** Pickup stops only: the business the rider collects for, shown to riders instead of your account. Without one, riders see your account's company name and logo. On a drop-off it is a 400. */
+  merchant?: StopMerchantDto;
 }
 
 export interface CreateQuoteRequestDto {
@@ -9047,32 +9571,50 @@ export interface RiderAvailabilityDto {
   radius_km: number;
 }
 
+export interface AutoAcceptRequestDto {
+  /**
+   * lowest: once after_s is up, the lowest offer is accepted. first: the first offer inside your range is accepted at once. Either way, with no offer by after_s the order goes out at the quoted price, as a fixed-price order.
+   * @default "lowest"
+   */
+  strategy?: "lowest" | "first";
+  /**
+   * Seconds after riders are first rung: when lowest picks an offer, and when either strategy, with no offer, goes out at the quoted price. 60 by default, 15 to 3600.
+   * @min 15
+   * @max 3600
+   * @default 60
+   * @example 90
+   */
+  after_s?: number;
+}
+
 export interface OrderPricingRequestDto {
   /**
-   * fixed: the quote's price; the first rider to accept it takes the order. bidding: riders send offers (GET /orders/{id}/offers) and you accept one.
+   * fixed: the quote's price; the first rider to accept it takes the order. bidding: riders send offers (GET /orders/{id}/offers) and you accept one. auto: riders send offers and Pickriders accepts one for you (see auto_accept).
    * @default "fixed"
    */
-  mode: "fixed" | "bidding";
+  mode: "fixed" | "bidding" | "auto";
   /**
-   * Bidding only, and required for it: the most you pay in all (the rider's fee plus the service charge), in kobo. At least the quote's price. Your wallet holds it until you accept an offer.
+   * bidding and auto, and required for them: the most you pay in all (the rider's fee plus the service charge), in kobo. At least the quote's price. Your wallet holds it until an offer is accepted; the rest goes back then.
    * @min 1
    * @example 450000
    */
   max_amount?: number;
   /**
-   * Bidding only: riders can't offer less than this percentage of the quoted delivery fee. Defaults to the service area's floor.
+   * bidding and auto: riders can't offer less than this percentage of the quoted delivery fee. Defaults to the service area's floor.
    * @min 1
    * @max 100
    * @example 80
    */
   min_offer_percentage?: number;
   /**
-   * Bidding only: this many seconds after riders are first rung, the lowest standing offer is accepted for you. With no offer by then, the order goes out at the quoted price, as a fixed-price order. Without it, offers wait for you.
+   * The older name for the auto wait, 15 to 3600 seconds; prefer auto_accept.after_s. With mode bidding it turns the order into auto with strategy lowest (it still works, and the order reads as auto): this many seconds after riders are first rung, the lowest standing offer is accepted for you, and with no offer by then the order goes out at the quoted price, as a fixed-price order. Without it, a bidding order's offers wait for you. With mode auto it is the same as auto_accept.after_s, so send one or the other, not both. Not accepted with mode fixed.
    * @min 15
    * @max 3600
    * @example 120
    */
   auto_accept_after_s?: number;
+  /** auto only: the strategy (lowest by default) and the wait (60 seconds by default). */
+  auto_accept?: AutoAcceptRequestDto;
 }
 
 export interface TestOptionsDto {
@@ -9119,15 +9661,24 @@ export interface CreateOrderRequestDto {
    * @default "auto"
    */
   dispatch?: "auto" | "manual";
-  /** Fixed price unless you choose bidding. */
+  /**
+   * What the order is. Riders read it: "New Food order from Mama Put Kitchen". parcel by default.
+   * @default "parcel"
+   */
+  category?: "food" | "grocery" | "pharmacy" | "parcel" | "documents" | "laundry" | "other";
+  /** Fixed price unless you choose bidding or auto. */
   pricing?: OrderPricingRequestDto;
   /** Test keys only. */
   test_options?: TestOptionsDto;
 }
 
 export interface OrderPricingDto {
-  /** fixed: the quote's price. bidding: riders send offers and you accept one (GET /orders/{id}/offers). A bidding order whose auto-accept found no offer becomes fixed: it goes out at the quoted price. */
-  mode: "fixed" | "bidding";
+  /** The mode that applied. fixed: the quote's price. bidding: riders send offers and you accept one (GET /orders/{id}/offers). auto: riders send offers and Pickriders accepts one for you (see strategy). An auto order that found no offer in time becomes fixed: it goes out at the quoted price. An order sent as bidding with auto_accept_after_s reads as auto with strategy lowest. */
+  mode: "fixed" | "bidding" | "auto";
+  /** auto only: lowest accepts the lowest offer once auto_accept_after_s is up; first accepts the first offer inside your range at once. null for fixed and bidding. */
+  strategy: "lowest" | "first" | null;
+  /** Where the mode came from: order, the pricing you sent with it; platform, Pickriders' default (fixed) because you sent none. */
+  source: "order" | "platform";
   /** @example "NGN" */
   currency: string;
   /**
@@ -9143,17 +9694,17 @@ export interface OrderPricingDto {
   /** @example 50000 */
   service_charge: number;
   /**
-   * Bidding only: the most you pay in all, held in your wallet until you accept an offer.
+   * bidding and auto: the most you pay in all, held in your wallet until an offer is accepted.
    * @example 450000
    */
   max_amount: number | null;
   /**
-   * Bidding only: riders can't offer less than this percentage of the quoted delivery fee.
+   * bidding and auto: riders can't offer less than this percentage of the quoted delivery fee.
    * @example 80
    */
   min_offer_percentage: number | null;
   /**
-   * Bidding only: seconds after riders are first rung when the lowest offer is accepted for you.
+   * auto only: the wait, in seconds after riders are first rung, before auto picks: with lowest, the lowest offer is accepted then; with either strategy, an order with no offer by then goes out at the quoted price. Set it with pricing.auto_accept.after_s on the request (or the older pricing.auto_accept_after_s); 60 when neither is sent. null for fixed and bidding.
    * @example 120
    */
   auto_accept_after_s: number | null;
@@ -9174,6 +9725,21 @@ export interface OrderStopPackageDto {
    * @example 2500000
    */
   value: number | null;
+}
+
+export interface OrderStopMerchantDto {
+  /**
+   * Who riders see the order is from: the merchant name you sent, or your account's company name (or name) when you sent none.
+   * @example "Mama Put Kitchen"
+   */
+  name: string;
+  /** The logo riders see: Pickriders' own copy of the logo_url you sent, or your account's logo. */
+  logo_url: string | null;
+  /**
+   * The merchant's branch you sent, shown under its name. null when you sent none.
+   * @example "Independence Layout"
+   */
+  branch: string | null;
 }
 
 export interface OrderStopProofLocationDto {
@@ -9217,6 +9783,8 @@ export interface OrderStopDto {
   contact: OrderStopContactDto;
   instructions: string | null;
   package: OrderStopPackageDto | null;
+  /** Pickups: who riders see the order is from, the merchant you sent or your account's company name and logo. null on drop-offs. */
+  merchant: OrderStopMerchantDto | null;
   /**
    * Drop-offs only: the code the recipient gives the rider on delivery. Share it with the recipient.
    * @example "4821"
@@ -9307,6 +9875,8 @@ export interface PublicOrderDto {
   /** @example "NG-LA" */
   service_area: string;
   pricing: OrderPricingDto;
+  /** What the order is, as riders read it. parcel unless you sent another. */
+  category: "food" | "grocery" | "pharmacy" | "parcel" | "documents" | "laundry" | "other";
   /** Pickups first, then drop-offs, in route order. */
   stops: OrderStopDto[];
   /** Set once a rider accepts. */
@@ -9514,6 +10084,10 @@ export interface PublicTrackingDto {
   stop: TrackingStopDto | null;
   /** Seconds until the rider reaches the link's drop-off, or the next stop for the order's link. */
   eta_s: number | null;
+  /** Who the order is from ("Your order from Mama Put Kitchen"): the first pickup's merchant. */
+  merchant: OrderStopMerchantDto | null;
+  /** What the order is, the order's category: parcel unless the business sent another. */
+  category: "food" | "grocery" | "pharmacy" | "parcel" | "documents" | "laundry" | "other";
 }
 
 export interface AdvanceOrderRequestDto {
@@ -10810,6 +11384,8 @@ export interface AdminDeveloperRowDto {
   suspendedAt: string | null;
   /** @format date-time */
   createdAt: string;
+  /** How riders were priced on most of its live orders in the last 30 days (the latest-used on a tie): fixed, bidding, auto_lowest or auto_first. null with no live order in that time. Each order chooses its own mode. */
+  pricingMode: "fixed" | "bidding" | "auto_lowest" | "auto_first" | null;
 }
 
 export interface ListAdminDevelopersResponseDto {
@@ -10999,6 +11575,8 @@ export interface AdminDeveloperDetailDto {
   suspendedAt: string | null;
   /** @format date-time */
   createdAt: string;
+  /** How riders were priced on most of its live orders in the last 30 days (the latest-used on a tie): fixed, bidding, auto_lowest or auto_first. null with no live order in that time. Each order chooses its own mode. */
+  pricingMode: "fixed" | "bidding" | "auto_lowest" | "auto_first" | null;
   website: string | null;
   supportEmail: string | null;
   supportPhone: string | null;
@@ -11024,6 +11602,41 @@ export interface AdminDeveloperDetailDto {
   invitations: AdminDeveloperInvitationDto[];
   /** @format date-time */
   updatedAt: string | null;
+}
+
+export interface AdminDeveloperPricingModeStatsDto {
+  pricingMode: "fixed" | "bidding" | "auto_lowest" | "auto_first";
+  /** Live orders created with this mode in the window. */
+  orders: number;
+  /** Of those, how many a rider took. */
+  assigned: number;
+  /** Of those, how many were cancelled (by the business or Pickriders). */
+  cancelled: number;
+  /** auto only: how many found no offer in time and went out at the quoted price. 0 for the others. */
+  fellBack: number;
+  /** Average seconds from riders first being rung (or the order being created) to a rider taking it. */
+  averageSecondsToRider: number | null;
+  /** Average final price of the assigned orders, in kobo (rider fee plus service charge). */
+  averageAmount: number | null;
+  /** Average quoted price of the same orders, in kobo. */
+  averageQuotedAmount: number | null;
+  /**
+   * averageAmount as a percentage of averageQuotedAmount (100 = the quote), one decimal.
+   * @example 92.5
+   */
+  priceVsQuotePercent: number | null;
+}
+
+export interface AdminDeveloperPricingStatsDto {
+  teamId: string;
+  /** @format date-time */
+  since: string;
+  /** @format date-time */
+  until: string;
+  /** @example 30 */
+  days: number;
+  /** One row per mode, always all four, in the order fixed, bidding, auto_lowest, auto_first. */
+  modes: AdminDeveloperPricingModeStatsDto[];
 }
 
 export interface DeveloperLiveDecisionRequestDto {
@@ -13022,7 +13635,7 @@ export type RemoveOrderCouponData = Order;
 
 export type CompleteOrderLocationData = OrderLocation;
 
-export type CompleteOrderData = Order;
+export type CompleteOrderData = CompleteOrderResponseDto;
 
 export type QueueOrderData = Order;
 
@@ -13585,6 +14198,67 @@ export type AdminListFeatureFlagsData = FeatureFlagResponseDto[];
 
 export type AdminUpdateFeatureFlagData = FeatureFlagResponseDto;
 
+export type RiderListMyDocumentsData = RiderDocumentsDto;
+
+export type RiderSubmitDocumentData = RiderDocumentsDto;
+
+export type AdminListRiderDocumentTypesData = RiderDocumentTypeDto[];
+
+export type AdminCreateRiderDocumentTypeData = RiderDocumentTypeDto;
+
+export type AdminUpdateRiderDocumentTypeData = RiderDocumentTypeDto;
+
+export type AdminGetStateRiderDocumentsData = StateRiderDocumentsDto;
+
+export type AdminUpdateStateRiderDocumentsData = StateRiderDocumentsDto;
+
+export interface AdminRiderDocumentQueueParams {
+  /**
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  limit?: number;
+  /** Only this document type */
+  typeKey?: string;
+}
+
+export type AdminRiderDocumentQueueData = RiderDocumentQueuePageDto;
+
+export interface AdminExpiringRiderDocumentsParams {
+  /**
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  limit?: number;
+  /** Only this document type */
+  typeKey?: string;
+  /**
+   * Expiring within this many days (already expired included)
+   * @min 1
+   * @max 365
+   * @default 30
+   */
+  days?: number;
+}
+
+export type AdminExpiringRiderDocumentsData = RiderDocumentExpiringPageDto;
+
+export type AdminGetRiderDocumentsData = RiderDocumentsDto;
+
+export type AdminReviewRiderDocumentData = RiderDocumentsDto;
+
 export type QuoteData = any;
 
 export type PublicConfigData = any;
@@ -14004,6 +14678,8 @@ export type DeveloperGetRequestLogData = RequestLogDetailDto;
 export interface AdminListDevelopersParams {
   /** PENDING lists the review queue, oldest request first. */
   liveStatus?: "NOT_REQUESTED" | "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
+  /** Teams whose live orders in the last 30 days mostly used this pricing mode (the pricingMode column). */
+  pricingMode?: "fixed" | "bidding" | "auto_lowest" | "auto_first";
   /**
    * Team name, handle, company or contact email.
    * @maxLength 100
@@ -14018,6 +14694,8 @@ export interface AdminListDevelopersParams {
 export type AdminListDevelopersData = ListAdminDevelopersResponseDto;
 
 export type AdminGetDeveloperData = AdminDeveloperDetailDto;
+
+export type AdminDeveloperPricingStatsData = AdminDeveloperPricingStatsDto;
 
 export type AdminApproveDeveloperLiveData = AdminDeveloperDetailDto;
 

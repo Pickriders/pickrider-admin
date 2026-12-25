@@ -55,15 +55,18 @@ import {
   AdminCreateAnnouncementData,
   AdminCreateDeveloperIncidentData,
   AdminCreateReferralProgramData,
+  AdminCreateRiderDocumentTypeData,
   AdminCreateStaffInvitationsData,
   AdminCreateTeamData,
   AdminCreateUserData,
   AdminCreateUserRequestDto,
   AdminDeleteAnnouncementData,
+  AdminDeveloperPricingStatsData,
   AdminDropHandoffRiderData,
   AdminDropHandoffRiderRequestDto,
   AdminEraseUserData,
   AdminErasureBlockersData,
+  AdminExpiringRiderDocumentsData,
   AdminGetAnnouncementData,
   AdminGetDeveloperData,
   AdminGetDeveloperMonitoringData,
@@ -77,11 +80,13 @@ import {
   AdminGetReferralProgramData,
   AdminGetRiderAchievementsData,
   AdminGetRiderDeliveryMapData,
+  AdminGetRiderDocumentsData,
   AdminGetRiderEarningsSeriesData,
   AdminGetRiderInsightsOverviewData,
   AdminGetRiderInsightsProfileData,
   AdminGetRiderRankData,
   AdminGetStaffMemberData,
+  AdminGetStateRiderDocumentsData,
   AdminGetTransactionsData,
   AdminGetUserWalletsData,
   AdminGetVehicleData,
@@ -105,6 +110,7 @@ import {
   AdminListOrderMessagesData,
   AdminListReferralProgramsData,
   AdminListReferralsData,
+  AdminListRiderDocumentTypesData,
   AdminListRiderReleasesData,
   AdminListSessionsData,
   AdminListStaffData,
@@ -141,10 +147,12 @@ import {
   AdminRestoreDeveloperTeamData,
   AdminReviewHandoffData,
   AdminReviewHandoffRequestDto,
+  AdminReviewRiderDocumentData,
   AdminRevokeDeveloperKeyData,
   AdminRevokeOtherSessionsData,
   AdminRevokeSessionData,
   AdminRevokeStaffInvitationData,
+  AdminRiderDocumentQueueData,
   AdminRiderMonthlyStatsData,
   AdminSecurityConfirmData,
   AdminSecurityConfirmRedirectData,
@@ -177,10 +185,12 @@ import {
   AdminUpdateOrderStatusRequestDto,
   AdminUpdateOwnNameData,
   AdminUpdateReferralProgramData,
+  AdminUpdateRiderDocumentTypeData,
   AdminUpdateSettlementAccountData,
   AdminUpdateStaffInvitationData,
   AdminUpdateStaffRolesData,
   AdminUpdateStaffStatusData,
+  AdminUpdateStateRiderDocumentsData,
   AdminUpdateUserVehicleData,
   AdminVerifyDriversLicenseData,
   AnalyticsData,
@@ -247,6 +257,7 @@ import {
   CreateIssueRequestDto,
   CreateOrderPaymentLinkData,
   CreateReferralProgramRequestDto,
+  CreateRiderDocumentTypeRequestDto,
   CreateSingleOrderData,
   CreateSingleOrderDto,
   CreateStaffInvitationRequestDto,
@@ -487,6 +498,7 @@ import {
   ResetPasswordRequestDto,
   ResolveBankAccountData,
   RespondToLocationUpdateData,
+  ReviewRiderDocumentRequestDto,
   RevokeData,
   RiderAcceptHandoffData,
   RiderAcceptHandoffRequestDto,
@@ -498,6 +510,7 @@ import {
   RiderDeclineHandoffRequestDto,
   RiderGetHandoffData,
   RiderLinkCodeRequestDto,
+  RiderListMyDocumentsData,
   RiderLocationsRequestDto,
   RiderMyHandoffsData,
   RiderNearbyHandoffsData,
@@ -510,6 +523,7 @@ import {
   RiderRequestHandoffRequestDto,
   RiderStartHandoffSearchData,
   RiderStartHandoffSearchRequestDto,
+  RiderSubmitDocumentData,
   RidersRequestDto,
   RingRidersData,
   RunData,
@@ -537,6 +551,7 @@ import {
   StoreInterestRequestDto,
   SubmitDriversLicenseData,
   SubmitDriversLicenseRequestDto,
+  SubmitRiderDocumentRequestDto,
   SuspendBusinessUserData,
   SuspendVehicleData,
   TestOrdersData,
@@ -598,6 +613,7 @@ import {
   UpdateProfilePhotoData,
   UpdateProfileRequestDto,
   UpdateReferralProgramRequestDto,
+  UpdateRiderDocumentTypeRequestDto,
   UpdateSettlementAccountData,
   UpdateSettlementAccountRequestDto,
   UpdateSettlementData,
@@ -605,6 +621,7 @@ import {
   UpdateStaffRolesRequestDto,
   UpdateStaffStatusRequestDto,
   UpdateStateDto,
+  UpdateStateRiderDocumentsRequestDto,
   UpdateStatusData,
   UpdateUserAddressesData,
   UpdateUserLocationData,
@@ -2869,7 +2886,7 @@ export namespace Api {
    * @name GetRiderOrder
    * @request GET:/api/v1/users/me/orders/{orderId}
    * @secure
-   * @response `200` `GetRiderOrderData`
+   * @response `200` `GetRiderOrderData` The order as the rider sees it, with storeInvite when the store may ask
    */
   export namespace GetRiderOrder {
     export type RequestParams = {
@@ -8396,6 +8413,245 @@ export namespace Api {
 
   /**
    * No description
+   * @tags rider-documents
+   * @name RiderListMyDocuments
+   * @summary The documents the rider's state requires, and where each stands
+   * @request GET:/api/v1/users/me/documents
+   * @secure
+   * @response `200` `RiderListMyDocumentsData`
+   */
+  export namespace RiderListMyDocuments {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = RiderListMyDocumentsData;
+  }
+
+  /**
+   * No description
+   * @tags rider-documents
+   * @name RiderSubmitDocument
+   * @summary Send a document (first time, renewal, or again after a rejection); it waits for staff
+   * @request PUT:/api/v1/users/me/documents/{typeKey}
+   * @secure
+   * @response `200` `RiderSubmitDocumentData`
+   */
+  export namespace RiderSubmitDocument {
+    export type RequestParams = {
+      /** @example "drivers-licence" */
+      typeKey: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = SubmitRiderDocumentRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = RiderSubmitDocumentData;
+  }
+
+  /**
+   * No description
+   * @tags admins/rider-documents
+   * @name AdminListRiderDocumentTypes
+   * @summary Every document type riders can be asked for
+   * @request GET:/api/v1/admins/rider-documents/types
+   * @secure
+   * @response `200` `AdminListRiderDocumentTypesData`
+   */
+  export namespace AdminListRiderDocumentTypes {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminListRiderDocumentTypesData;
+  }
+
+  /**
+   * No description
+   * @tags admins/rider-documents
+   * @name AdminCreateRiderDocumentType
+   * @summary Add a document type
+   * @request POST:/api/v1/admins/rider-documents/types
+   * @secure
+   * @response `200` `AdminCreateRiderDocumentTypeData`
+   * @response `201` `RiderDocumentTypeDto`
+   */
+  export namespace AdminCreateRiderDocumentType {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = CreateRiderDocumentTypeRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminCreateRiderDocumentTypeData;
+  }
+
+  /**
+   * No description
+   * @tags admins/rider-documents
+   * @name AdminUpdateRiderDocumentType
+   * @summary Change a document type (its key never changes)
+   * @request PATCH:/api/v1/admins/rider-documents/types/{key}
+   * @secure
+   * @response `200` `AdminUpdateRiderDocumentTypeData`
+   */
+  export namespace AdminUpdateRiderDocumentType {
+    export type RequestParams = {
+      /** @example "drivers-licence" */
+      key: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = UpdateRiderDocumentTypeRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminUpdateRiderDocumentTypeData;
+  }
+
+  /**
+   * No description
+   * @tags admins/rider-documents
+   * @name AdminGetStateRiderDocuments
+   * @summary A state's required documents, reminders and grace periods
+   * @request GET:/api/v1/admins/rider-documents/states/{stateId}
+   * @secure
+   * @response `200` `AdminGetStateRiderDocumentsData`
+   */
+  export namespace AdminGetStateRiderDocuments {
+    export type RequestParams = {
+      stateId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminGetStateRiderDocumentsData;
+  }
+
+  /**
+   * No description
+   * @tags admins/rider-documents
+   * @name AdminUpdateStateRiderDocuments
+   * @summary Set a state's required documents and timings. A newly required type's grace period starts now
+   * @request PUT:/api/v1/admins/rider-documents/states/{stateId}
+   * @secure
+   * @response `200` `AdminUpdateStateRiderDocumentsData`
+   */
+  export namespace AdminUpdateStateRiderDocuments {
+    export type RequestParams = {
+      stateId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = UpdateStateRiderDocumentsRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminUpdateStateRiderDocumentsData;
+  }
+
+  /**
+   * No description
+   * @tags admins/rider-documents
+   * @name AdminRiderDocumentQueue
+   * @summary Documents waiting for review, oldest first
+   * @request GET:/api/v1/admins/rider-documents/queue
+   * @secure
+   * @response `200` `AdminRiderDocumentQueueData`
+   */
+  export namespace AdminRiderDocumentQueue {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * @min 1
+       * @default 1
+       */
+      page?: number;
+      /**
+       * @min 1
+       * @max 100
+       * @default 20
+       */
+      limit?: number;
+      /** Only this document type */
+      typeKey?: string;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminRiderDocumentQueueData;
+  }
+
+  /**
+   * No description
+   * @tags admins/rider-documents
+   * @name AdminExpiringRiderDocuments
+   * @summary Approved documents expiring soon, or already expired, soonest first
+   * @request GET:/api/v1/admins/rider-documents/expiring
+   * @secure
+   * @response `200` `AdminExpiringRiderDocumentsData`
+   */
+  export namespace AdminExpiringRiderDocuments {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * @min 1
+       * @default 1
+       */
+      page?: number;
+      /**
+       * @min 1
+       * @max 100
+       * @default 20
+       */
+      limit?: number;
+      /** Only this document type */
+      typeKey?: string;
+      /**
+       * Expiring within this many days (already expired included)
+       * @min 1
+       * @max 365
+       * @default 30
+       */
+      days?: number;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminExpiringRiderDocumentsData;
+  }
+
+  /**
+   * No description
+   * @tags admins/rider-documents
+   * @name AdminGetRiderDocuments
+   * @summary A rider's required documents and where each stands
+   * @request GET:/api/v1/admins/rider-documents/riders/{riderId}
+   * @secure
+   * @response `200` `AdminGetRiderDocumentsData`
+   */
+  export namespace AdminGetRiderDocuments {
+    export type RequestParams = {
+      riderId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminGetRiderDocumentsData;
+  }
+
+  /**
+   * No description
+   * @tags admins/rider-documents
+   * @name AdminReviewRiderDocument
+   * @summary Approve or turn down the document a rider sent (correcting its date or number)
+   * @request PATCH:/api/v1/admins/rider-documents/riders/{riderId}/{typeKey}/review
+   * @secure
+   * @response `200` `AdminReviewRiderDocumentData`
+   */
+  export namespace AdminReviewRiderDocument {
+    export type RequestParams = {
+      riderId: string;
+      /** @example "drivers-licence" */
+      typeKey: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = ReviewRiderDocumentRequestDto;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminReviewRiderDocumentData;
+  }
+
+  /**
+   * No description
    * @tags delivery-price
    * @name Quote
    * @request POST:/api/v1/delivery-price/quote
@@ -8688,6 +8944,8 @@ export namespace Api {
     export type RequestQuery = {
       /** PENDING lists the review queue, oldest request first. */
       liveStatus?: "NOT_REQUESTED" | "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
+      /** Teams whose live orders in the last 30 days mostly used this pricing mode (the pricingMode column). */
+      pricingMode?: "fixed" | "bidding" | "auto_lowest" | "auto_first";
       /**
        * Team name, handle, company or contact email.
        * @maxLength 100
@@ -8719,6 +8977,24 @@ export namespace Api {
     export type RequestBody = never;
     export type RequestHeaders = {};
     export type ResponseBody = AdminGetDeveloperData;
+  }
+
+  /**
+   * @description D3, read-only: the last 30 days of the business's live orders by the pricing mode each used (each order chooses its own): how many, how many a rider took, the average time to a rider and the price against the quote. Nothing here changes a team's pricing.
+   * @tags admins/developers
+   * @name AdminDeveloperPricingStats
+   * @request GET:/api/v1/admins/developers/{teamId}/pricing-stats
+   * @secure
+   * @response `200` `AdminDeveloperPricingStatsData`
+   */
+  export namespace AdminDeveloperPricingStats {
+    export type RequestParams = {
+      teamId: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminDeveloperPricingStatsData;
   }
 
   /**

@@ -3,7 +3,13 @@
 import { Ban, CheckCircle2, Clock, Code2, MinusCircle, PauseCircle, XCircle, type LucideIcon } from "lucide-react";
 
 import { Badge, cx, type Tone } from "@/components/kit";
-import type { DeveloperDetail, DeveloperKey, DeveloperLiveStatus, DeveloperRow } from "@/lib/admin/api";
+import type {
+  DeveloperDetail,
+  DeveloperKey,
+  DeveloperLiveStatus,
+  DeveloperPricingMode,
+  DeveloperRow,
+} from "@/lib/admin/api";
 
 /** Labels and the rules for what staff can do to a developer team. Pure parts are exported for the test. */
 
@@ -19,6 +25,22 @@ export const LIVE_STATUS: Record<DeveloperLiveStatus, { label: string; tone: Ton
     hint: "Live keys stopped; test keys still work",
   },
 };
+
+/** How riders are priced on an order. The business picks one per order through the API; fixed when it sends none. */
+export const PRICING_MODE: Record<DeveloperPricingMode, { label: string; hint: string }> = {
+  fixed: { label: "Fixed", hint: "Riders accept the quoted price" },
+  bidding: { label: "Bidding", hint: "Riders send offers and the business picks one" },
+  auto_lowest: {
+    label: "Auto: lowest",
+    hint: "Riders send offers; after a wait, the lowest is accepted for the business",
+  },
+  auto_first: { label: "Auto: first", hint: "Riders send offers; the first one inside the range is accepted at once" },
+};
+
+/** A list row's pricing: the mode most of its live orders used in the last 30 days, or a dash with none. */
+export function pricingModeLabel(mode: DeveloperPricingMode | null | undefined): string {
+  return mode ? (PRICING_MODE[mode]?.label ?? mode) : "—";
+}
 
 export const VOLUME_LABEL: Record<NonNullable<DeveloperDetail["expectedMonthlyVolume"]>, string> = {
   UP_TO_100: "Up to 100 a month",

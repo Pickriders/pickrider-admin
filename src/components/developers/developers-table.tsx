@@ -11,7 +11,15 @@ import { useDevelopers } from "@/lib/admin/hooks";
 import { errorMessage } from "@/lib/admin/http";
 import { useTableState } from "@/lib/admin/url-state";
 
-import { LIVE_STATUS, LiveStatusBadge, TeamAvatar, TeamSuspendedBadge, waited } from "./developer-ui";
+import {
+  LIVE_STATUS,
+  LiveStatusBadge,
+  PRICING_MODE,
+  TeamAvatar,
+  TeamSuspendedBadge,
+  pricingModeLabel,
+  waited,
+} from "./developer-ui";
 
 export type DevelopersMode = "queue" | "all";
 type Row = DeveloperRow & Record<string, unknown>;
@@ -24,6 +32,12 @@ const LIVE_FILTER: FilterSpec = {
   options: Object.entries(LIVE_STATUS).map(([value, s]) => ({ value, label: s.label })),
 };
 
+const PRICING_FILTER: FilterSpec = {
+  key: "pricingMode",
+  label: "Pricing",
+  options: Object.entries(PRICING_MODE).map(([value, m]) => ({ value, label: m.label })),
+};
+
 /** The list endpoint's query for a tab and the table's URL state. Exported for the test. */
 export function developersQuery(
   mode: DevelopersMode,
@@ -34,6 +48,7 @@ export function developersQuery(
     limit: state.limit,
     search: state.search,
     liveStatus: mode === "queue" ? "PENDING" : state.filters.liveStatus,
+    pricingMode: mode === "queue" ? undefined : state.filters.pricingMode,
   };
 }
 
@@ -85,6 +100,28 @@ function OwnerCell({ owner }: { owner: DeveloperRow["owner"] }) {
 /** Where a team opens: its own page. */
 export const teamHref = (teamId: string) => `/developers/${teamId}`;
 
+/** The mode most of the team's live orders used in the last 30 days; each order picks its own. */
+const pricingColumn: ColumnDef<Row, unknown> = {
+  id: "pricing",
+  header: "Pricing",
+  meta: meta({
+    hideBelow: "lg",
+    skeleton: "lines",
+    csv: { key: "pricingMode", label: "Pricing", value: (row) => pricingModeLabel((row as DeveloperRow).pricingMode) },
+  }),
+  cell: ({ row }) => {
+    const mode = row.original.pricingMode;
+    return (
+      <span
+        className={cx("text-[13px]", mode ? "font-medium text-ink" : "text-ink-faint")}
+        title={mode ? `Most live orders, last 30 days. ${PRICING_MODE[mode]?.hint ?? ""}` : "No live orders in 30 days"}
+      >
+        {pricingModeLabel(mode)}
+      </span>
+    );
+  },
+};
+
 function columns(mode: DevelopersMode): ColumnDef<Row, unknown>[] {
   return [
     {
@@ -114,6 +151,7 @@ function columns(mode: DevelopersMode): ColumnDef<Row, unknown>[] {
         </span>
       ),
     },
+    ...(mode === "all" ? [pricingColumn] : []),
     mode === "queue"
       ? {
           id: "waiting",
@@ -175,7 +213,7 @@ export function DevelopersTable({ mode }: { mode: DevelopersMode }) {
       error={list.isError ? errorMessage(list.error) : null}
       onRetry={() => void list.refetch()}
       searchPlaceholder="Team, handle, company or email"
-      filters={mode === "all" ? [LIVE_FILTER] : []}
+      filters={mode === "all" ? [LIVE_FILTER, PRICING_FILTER] : []}
       csvName={mode === "queue" ? "developer-review-queue" : "developers"}
       rowHref={(row) => teamHref(row.id)}
       mobileCard={(row) => (
@@ -187,7 +225,9 @@ export function DevelopersTable({ mode }: { mode: DevelopersMode }) {
           <OwnerCell owner={row.owner} />
           <p className="flex items-center justify-between text-[11px] text-ink-muted">
             <span>
-              {mode === "queue" ? `Waiting ${waited(row.liveRequestedAt)}` : `Signed up ${ago(row.createdAt)}`}
+              {mode === "queue"
+                ? `Waiting ${waited(row.liveRequestedAt)}`
+                : `Signed up ${ago(row.createdAt)}${row.pricingMode ? ` · ${pricingModeLabel(row.pricingMode)} pricing` : ""}`}
             </span>
             <TeamSuspendedBadge team={row} />
           </p>

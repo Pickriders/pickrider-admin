@@ -10,8 +10,9 @@ import { orderSource } from "@/lib/admin/format";
 
 import { DeveloperActionDialog, RevokeKeyDialog } from "./developer-actions";
 import { healthChecks } from "./developer-monitoring";
-import { availableActions, reasonProblem, waited } from "./developer-ui";
+import { availableActions, pricingModeLabel, reasonProblem, waited } from "./developer-ui";
 import { developersQuery } from "./developers-table";
+import { priceAgainstQuote, timeToRider } from "./team/team-pricing";
 
 const mutate = jest.fn();
 jest.mock("@/lib/admin/hooks", () => ({ useAction: () => ({ mutate, isPending: false }) }));
@@ -42,10 +43,47 @@ describe("developer team rules on the client", () => {
   });
 
   it("fixes the queue to pending teams and passes the All tab's filter", () => {
-    const state = { page: 2, limit: 20, search: "acme", filters: { liveStatus: "APPROVED" } };
-    expect(developersQuery("queue", state)).toEqual({ page: 2, limit: 20, search: "acme", liveStatus: "PENDING" });
-    expect(developersQuery("all", state)).toEqual({ page: 2, limit: 20, search: "acme", liveStatus: "APPROVED" });
-    expect(developersQuery("all", { ...state, filters: {} }).liveStatus).toBeUndefined();
+    const state = { page: 2, limit: 20, search: "acme", filters: { liveStatus: "APPROVED", pricingMode: "bidding" } };
+    // The queue ignores the All tab's filters: teams waiting to go live have no live orders to price.
+    expect(developersQuery("queue", state)).toEqual({
+      page: 2,
+      limit: 20,
+      search: "acme",
+      liveStatus: "PENDING",
+      pricingMode: undefined,
+    });
+    expect(developersQuery("all", state)).toEqual({
+      page: 2,
+      limit: 20,
+      search: "acme",
+      liveStatus: "APPROVED",
+      pricingMode: "bidding",
+    });
+    const none = developersQuery("all", { ...state, filters: {} });
+    expect(none.liveStatus).toBeUndefined();
+    expect(none.pricingMode).toBeUndefined();
+  });
+
+  it("names each pricing mode, with a dash for a team with no live orders", () => {
+    expect(pricingModeLabel("fixed")).toBe("Fixed");
+    expect(pricingModeLabel("bidding")).toBe("Bidding");
+    expect(pricingModeLabel("auto_first")).toBe("Auto: first");
+    expect(pricingModeLabel("auto_lowest")).toBe("Auto: lowest");
+    expect(pricingModeLabel(null)).toBe("—");
+  });
+
+  it("reads the pricing stats in kobo and seconds", () => {
+    expect(timeToRider(null)).toBe("—");
+    expect(timeToRider(44.6)).toBe("45s");
+    expect(timeToRider(720)).toBe("12 min");
+    expect(timeToRider(3900)).toBe("1h 5m");
+    const shown = priceAgainstQuote({ averageAmount: 320_000, priceVsQuotePercent: 92.5 });
+    expect(shown.price).toMatch(/3,200/);
+    expect(shown.vsQuote).toBe("92.5% of quote");
+    expect(priceAgainstQuote({ averageAmount: null, priceVsQuotePercent: null })).toEqual({
+      price: "—",
+      vsQuote: null,
+    });
   });
 
   it("tags Developer API orders as API", () => {
