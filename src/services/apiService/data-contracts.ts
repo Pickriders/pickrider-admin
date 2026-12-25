@@ -952,7 +952,8 @@ export interface ProviderFeeRowDto {
     | "HANDOFF_BONUS"
     | "HANDOFF_COMPENSATION"
     | "DISPATCH_BONUS"
-    | "PICKUP_BONUS";
+    | "PICKUP_BONUS"
+    | "DISPUTE_REFUND";
   /** What Paystack took */
   fee: number;
   /** The payment or transfer amount; null if not found */
@@ -1173,7 +1174,8 @@ export interface Transaction {
     | "HANDOFF_BONUS"
     | "HANDOFF_COMPENSATION"
     | "DISPATCH_BONUS"
-    | "PICKUP_BONUS";
+    | "PICKUP_BONUS"
+    | "DISPUTE_REFUND";
   status: "PROCESSING" | "FAILED" | "SUCCESS" | "CANCELLED";
   /** @default {} */
   metadata?: object;
@@ -1232,7 +1234,8 @@ export interface AdminTransactionResponseDto {
     | "HANDOFF_BONUS"
     | "HANDOFF_COMPENSATION"
     | "DISPATCH_BONUS"
-    | "PICKUP_BONUS";
+    | "PICKUP_BONUS"
+    | "DISPUTE_REFUND";
   status: "PROCESSING" | "FAILED" | "SUCCESS" | "CANCELLED";
   /** @default {} */
   metadata?: object;
@@ -11639,6 +11642,46 @@ export interface AdminDeveloperPricingStatsDto {
   modes: AdminDeveloperPricingModeStatsDto[];
 }
 
+export interface AdminDeveloperWalletCreditRequestDto {
+  /**
+   * Kobo, a whole number: 250000 is ₦2,500. At most ₦10,000,000 per credit.
+   * @min 1
+   * @max 1000000000
+   * @example 250000
+   */
+  amount: number;
+  /**
+   * Why. The business sees it in the transaction description, so write it for them.
+   * @minLength 5
+   * @maxLength 500
+   * @example "Rider damaged the package: delivery fee and package value"
+   */
+  reason: string;
+  /**
+   * The order this is for: its order number, id or public id (ord_…). Must be one of this team's live orders.
+   * @maxLength 64
+   * @example "PR-1042"
+   */
+  orderId?: string;
+}
+
+export interface AdminDeveloperWalletBalancesDto {
+  /** Everything in the wallet, held money included. */
+  balance: number;
+  /** Balance less held: what the team can spend now. */
+  available: number;
+  /** Held for orders in progress. A credit never changes it. */
+  held: number;
+  /** @example "NGN" */
+  currency: string;
+}
+
+export interface AdminDeveloperWalletCreditResponseDto {
+  /** The credit, as the business sees it. */
+  transaction: PublicWalletTransactionDto;
+  wallet: AdminDeveloperWalletBalancesDto;
+}
+
 export interface DeveloperLiveDecisionRequestDto {
   /**
    * @minLength 5
@@ -14696,6 +14739,8 @@ export type AdminListDevelopersData = ListAdminDevelopersResponseDto;
 export type AdminGetDeveloperData = AdminDeveloperDetailDto;
 
 export type AdminDeveloperPricingStatsData = AdminDeveloperPricingStatsDto;
+
+export type AdminCreditDeveloperWalletData = AdminDeveloperWalletCreditResponseDto;
 
 export type AdminApproveDeveloperLiveData = AdminDeveloperDetailDto;
 

@@ -11,6 +11,7 @@ import { useDeveloperTransactions } from "@/lib/admin/hooks";
 import { errorMessage } from "@/lib/admin/http";
 
 import { CardTitle, Fact, LoadMore, Segmented, type Mode } from "./team-shared";
+import { CreditWalletAction } from "./team-wallet-credit";
 
 /** "order_payment" → "Order payment". */
 export const purposeLabel = (purpose: string) =>
@@ -120,6 +121,11 @@ export function TeamWallet({ team, mode }: { team: DeveloperDetail; mode: Mode }
   const { autoTopUp, fundingAccount: funding, lowBalanceThreshold, lowBalanceAlertedAt } = team.settings;
   return (
     <div className="space-y-4">
+      {mode === "live" ? (
+        <div className="flex justify-end">
+          <CreditWalletAction team={team} />
+        </div>
+      ) : null}
       <StatGrid columns={3}>
         <StatCard
           label="Available"

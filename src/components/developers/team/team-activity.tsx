@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   UserPlus,
   Users,
+  Wallet,
   Webhook,
   type LucideIcon,
 } from "lucide-react";
@@ -16,7 +17,7 @@ import { useMemo, useState } from "react";
 
 import { Badge, EmptyState, ErrorState, Panel, Skeleton, cx, type Tone } from "@/components/kit";
 import type { DeveloperActivity } from "@/lib/admin/api";
-import { day, time } from "@/lib/admin/format";
+import { day, naira, time } from "@/lib/admin/format";
 import { useDeveloperActivity } from "@/lib/admin/hooks";
 import { errorMessage } from "@/lib/admin/http";
 
@@ -50,6 +51,7 @@ const PHRASE: Record<string, string> = {
   "webhook.deleted": "deleted the endpoint {t}",
   "webhook.secret_rolled": "rolled the signing secret of {t}",
   "webhook.auto_disabled": "turned off {t} after 3 days of failed deliveries",
+  "wallet.credited": "credited the live wallet",
 };
 
 const AREA: Record<string, { icon: LucideIcon; tone: Tone }> = {
@@ -60,6 +62,7 @@ const AREA: Record<string, { icon: LucideIcon; tone: Tone }> = {
   member: { icon: Users, tone: "neutral" },
   invitation: { icon: UserPlus, tone: "neutral" },
   settings: { icon: Settings2, tone: "neutral" },
+  wallet: { icon: Wallet, tone: "success" },
 };
 
 const ICON_TINT: Record<Tone, string> = {
@@ -79,10 +82,18 @@ export function activityActor(row: Pick<DeveloperActivity, "actor" | "staff">): 
 }
 
 /** "revoked the key Server": the trail event in words, with the target's name filled in. */
-export function activitySentence(row: Pick<DeveloperActivity, "event" | "target">): string {
+export function activitySentence(row: Pick<DeveloperActivity, "event" | "target" | "after">): string {
+  if (row.event === "wallet.credited") return creditSentence(row);
   const target = row.target?.label || row.target?.type || "";
   const phrase = PHRASE[row.event] ?? row.event.replace(/[._]/g, " ");
   return phrase.replace("{t}", target).replace(/\s+/g, " ").trim();
+}
+
+/** "credited ₦2,500.00 to the live wallet for order PR-1042": a staff credit, e.g. a dispute refund. */
+function creditSentence(row: Pick<DeveloperActivity, "target" | "after">): string {
+  const amount = (row.after as Record<string, unknown> | null)?.amount;
+  const what = typeof amount === "number" ? `credited ${naira(amount)} to the live wallet` : PHRASE["wallet.credited"];
+  return row.target?.type === "order" && row.target.label ? `${what} for order ${row.target.label}` : what;
 }
 
 /** The reason a staff action carried, if any: what the developer was told. */
@@ -163,6 +174,7 @@ const FILTERS = [
   { value: "member.", label: "Members" },
   { value: "invitation.", label: "Invitations" },
   { value: "settings.", label: "Settings" },
+  { value: "wallet.", label: "Wallet" },
 ] as const;
 type Filter = (typeof FILTERS)[number]["value"];
 

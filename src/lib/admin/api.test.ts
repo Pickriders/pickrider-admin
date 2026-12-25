@@ -1770,6 +1770,13 @@ const CASES: Case[] = [
     path: `${P}/admins/developers/${ID}/wallet/transactions`,
     params: { livemode: "true", type: "debit" },
   },
+  {
+    name: "developers.creditWallet",
+    call: () => api.developers.creditWallet(ID, { amount: 250_000, reason: "Rider damaged it.", orderId: "PR-1042" }),
+    method: "POST",
+    path: `${P}/admins/developers/${ID}/wallet/credit`,
+    data: { amount: 250_000, reason: "Rider damaged it.", orderId: "PR-1042" },
+  },
 ];
 
 describe("api namespaces → generated client routes", () => {

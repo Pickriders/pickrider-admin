@@ -2141,4 +2141,10 @@ export const developers = {
       teamId,
       ...params<Omit<import("@/services").AdminListDeveloperTransactionsParams, "teamId">>(query),
     }),
+  /**
+   * Credits the team's live wallet, e.g. a dispute refund; the platform wallet pays it. Amount in kobo; orderId is
+   * one of the team's live orders (number, id or ord_…). The same credit again within 10 minutes is refused (409).
+   */
+  creditWallet: (teamId: string, body: import("@/services").AdminDeveloperWalletCreditRequestDto) =>
+    apiService.adminCreditDeveloperWallet(teamId, body),
 };
