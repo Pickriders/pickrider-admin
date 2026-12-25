@@ -15,9 +15,14 @@ import { defaultMode } from "./team-page";
 import { duration, requestLogQuery } from "./team-requests";
 import { prettyJson, statusTone } from "./team-shared";
 import { purposeLabel } from "./team-wallet";
+import { CreditWalletAction, creditProblem, nairaToKobo } from "./team-wallet-credit";
 import { endpointHealth } from "./team-webhooks";
 
-jest.mock("@/lib/admin/hooks", () => ({ useAction: () => ({ mutate: jest.fn(), isPending: false }) }));
+const creditMutate = jest.fn();
+jest.mock("@/lib/admin/hooks", () => ({
+  useAction: () => ({ mutate: jest.fn(), isPending: false }),
+  useCreditDeveloperWallet: () => ({ mutate: creditMutate, isPending: false }),
+}));
 let allowed = true;
 jest.mock("@/lib/admin/use-can", () => ({ useCan: () => ({ can: () => allowed, roles: [], ready: true }) }));
 jest.mock("next/navigation", () => ({
@@ -193,6 +198,33 @@ describe("developer team page rules", () => {
     expect(activityActor(activity())).toEqual({ name: "Pickriders", staff: false });
   });
 
+  it("puts a staff wallet credit in words, with the amount and the order", () => {
+    const credit = (target: DeveloperActivity["target"]) =>
+      activity({ event: "wallet.credited", target, after: { amount: 250_000, reason: "Damaged." } });
+    expect(activitySentence(credit({ type: "order", id: "o1", label: "PR-1042" }))).toMatch(
+      /^credited ₦2,500(\.00)? to the live wallet for order PR-1042$/,
+    );
+    expect(activitySentence(credit({ type: "wallet", id: "w1", label: "live wallet" }))).toMatch(
+      /^credited ₦2,500(\.00)? to the live wallet$/,
+    );
+  });
+
+  it("turns typed naira into whole kobo and checks a credit before it is sent", () => {
+    expect(nairaToKobo("2500")).toBe(250_000);
+    expect(nairaToKobo("10.07")).toBe(1007);
+    expect(nairaToKobo(" 0.1 ")).toBe(10);
+    expect(nairaToKobo("")).toBe(0);
+    expect(nairaToKobo("-5")).toBe(0);
+    expect(nairaToKobo("abc")).toBe(0);
+
+    expect(creditProblem(0, "Rider damaged it")).toMatch(/amount/);
+    expect(creditProblem(1_000_000_001, "Rider damaged it")).toMatch(/At most/);
+    expect(creditProblem(1_000_000_000, "Rider damaged it")).toBeNull();
+    expect(creditProblem(1_000, "  abc  ")).toMatch(/at least 5/);
+    expect(creditProblem(1_000, "x".repeat(501))).toMatch(/under 500/);
+    expect(creditProblem(1_000, "x".repeat(500))).toBeNull();
+  });
+
   it("groups activity by day, keeping order", () => {
     const rows = [
       activity({ id: "1", createdAt: "2026-11-15T18:00:00Z" }),
@@ -266,6 +298,54 @@ describe("developer team page", () => {
     expect(container.textContent).toContain("Same-day deliveries for our online shop");
     expect(container.textContent).toContain("Owner's email verified");
     expect(buttons()).toEqual(expect.arrayContaining(["Approve live access", "Reject"]));
+  });
+
+  it("offers a wallet credit to finance staff, only once there is a live wallet, and confirms before sending", () => {
+    const live = mode({ wallet: { available: 400_000, held: 100_000, currency: "NGN" } });
+    act(() => root.render(<CreditWalletAction team={team({ live: mode() })} />));
+    expect(buttons()).toEqual([]);
+
+    act(() => root.render(<CreditWalletAction team={team({ live })} />));
+    const open = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.includes("Credit wallet"));
+    expect(open).toBeTruthy();
+    act(() => open!.click());
+    const panel = document.body.textContent ?? "";
+    expect(panel).toContain("Credit live wallet");
+    const review = Array.from(document.body.querySelectorAll("button")).find((b) =>
+      b.textContent?.startsWith("Review credit"),
+    );
+    // Nothing typed yet: the review step stays shut, and nothing is sent without the confirmation.
+    expect(review?.disabled).toBe(true);
+    expect(creditMutate).not.toHaveBeenCalled();
+
+    const type = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, value);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const [amount, order] = Array.from(document.body.querySelectorAll("input"));
+    act(() => type(amount, "2500.5"));
+    act(() => type(order, " PR-1042 "));
+    act(() => type(document.body.querySelector("textarea")!, "  Rider damaged the package  "));
+    expect(review?.disabled).toBe(false);
+    act(() => review!.click());
+    expect(document.body.textContent).toContain("Credit ₦2,500.50 to Acme Logistics's live wallet");
+    expect(creditMutate).not.toHaveBeenCalled();
+    const confirm = Array.from(document.body.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Credit ₦2,500.50",
+    );
+    act(() => confirm!.click());
+    expect(creditMutate).toHaveBeenCalledWith({
+      amount: 250_050,
+      reason: "Rider damaged the package",
+      orderId: "PR-1042",
+    });
+
+    allowed = false;
+    act(() => root.render(<CreditWalletAction team={team({ live, name: "Other" })} />));
+    expect(Array.from(container.querySelectorAll("button")).some((b) => b.textContent?.includes("Credit wallet"))).toBe(
+      false,
+    );
   });
 
   it("hides the actions from staff who can only look", () => {

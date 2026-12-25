@@ -61,8 +61,10 @@ import {
   AdminCreateTeamData,
   AdminCreateUserData,
   AdminCreateUserRequestDto,
+  AdminCreditDeveloperWalletData,
   AdminDeleteAnnouncementData,
   AdminDeveloperPricingStatsData,
+  AdminDeveloperWalletCreditRequestDto,
   AdminDropHandoffRiderData,
   AdminDropHandoffRiderRequestDto,
   AdminEraseUserData,
@@ -8438,6 +8440,29 @@ export class Api<SecurityDataType = unknown> extends HttpClient<SecurityDataType
       path: `/api/v1/admins/developers/${teamId}/pricing-stats`,
       method: "GET",
       secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
+   * @description Credits the team's live wallet, e.g. to refund a business after a dispute Pickriders settled in its favour (the delivery fee and the package's value). The platform wallet pays it. Finance staff and admins only, as for customer wallet adjustments and refunds. An identical credit within 10 minutes is refused (409).
+   *
+   * @tags admins/developers
+   * @name AdminCreditDeveloperWallet
+   * @request POST:/api/v1/admins/developers/{teamId}/wallet/credit
+   * @secure
+   * @response `200` `AdminCreditDeveloperWalletData`
+   */
+  adminCreditDeveloperWallet = (
+    teamId: string,
+    data: AdminDeveloperWalletCreditRequestDto,
+    params: RequestParams = {},
+  ) =>
+    this.request<AdminCreditDeveloperWalletData, any>({
+      path: `/api/v1/admins/developers/${teamId}/wallet/credit`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
       format: "json",
       ...params,
     });
