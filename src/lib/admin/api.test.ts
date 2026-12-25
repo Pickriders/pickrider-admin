@@ -1528,13 +1528,20 @@ const CASES: Case[] = [
   // developers
   {
     name: "developers.list",
-    call: () => api.developers.list({ liveStatus: "PENDING", search: "acme", page: 2, limit: 1 }),
+    call: () =>
+      api.developers.list({ liveStatus: "APPROVED", pricingMode: "bidding", search: "acme", page: 2, limit: 1 }),
     method: "GET",
     path: `${P}/admins/developers`,
-    params: { liveStatus: "PENDING", search: "acme", page: "2", limit: "1" },
+    params: { liveStatus: "APPROVED", pricingMode: "bidding", search: "acme", page: "2", limit: "1" },
     paged: true,
   },
   { name: "developers.get", call: () => api.developers.get(ID), method: "GET", path: `${P}/admins/developers/${ID}` },
+  {
+    name: "developers.pricingStats",
+    call: () => api.developers.pricingStats(ID),
+    method: "GET",
+    path: `${P}/admins/developers/${ID}/pricing-stats`,
+  },
   {
     name: "developers.approve",
     call: () => api.developers.approve(ID),

@@ -10,6 +10,7 @@ import { useDeveloperActivity, useDeveloperUsage } from "@/lib/admin/hooks";
 
 import { VOLUME_LABEL } from "../developer-ui";
 import { ActivityItem } from "./team-activity";
+import { TeamRiderPricing } from "./team-pricing";
 import { CardTitle, Fact, type Mode } from "./team-shared";
 import { OrdersPerDay } from "./team-usage";
 
@@ -217,6 +218,8 @@ export function TeamOverview({
           <Journey team={team} />
         </Panel>
       </div>
+
+      <TeamRiderPricing teamId={team.id} />
     </div>
   );
 }

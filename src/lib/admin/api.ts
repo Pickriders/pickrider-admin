@@ -2021,6 +2021,12 @@ export type {
   DeveloperMonitoringWindowDto as DeveloperMonitoringWindow,
 } from "@/services";
 export type DeveloperLiveStatus = import("@/services").AdminDeveloperRowDto["liveStatus"];
+/** How riders were priced on an order: each order picks its own through the API (fixed when it sends none). */
+export type DeveloperPricingMode = import("@/services").AdminDeveloperPricingModeStatsDto["pricingMode"];
+export type {
+  AdminDeveloperPricingStatsDto as DeveloperPricingStats,
+  AdminDeveloperPricingModeStatsDto as DeveloperPricingModeStats,
+} from "@/services";
 export type {
   AdminDeveloperSettingsDto as DeveloperSettings,
   AdminDeveloperInvitationDto as DeveloperInvitation,
@@ -2036,10 +2042,15 @@ export type {
 export type DeveloperUsagePeriod = import("@/services").UsageDto["period"];
 
 export const developers = {
-  /** liveStatus=PENDING is the review queue, oldest request first; search matches name, handle, company or email. */
+  /**
+   * liveStatus=PENDING is the review queue, oldest request first; search matches name, handle, company or email.
+   * pricingMode narrows to teams whose live orders in the last 30 days mostly used that mode.
+   */
   list: (query: Query) =>
     page<import("@/services").AdminDeveloperRowDto>(apiService.adminListDevelopers(params(query))),
   get: (teamId: string) => apiService.adminGetDeveloper(teamId),
+  /** Read-only: the last 30 days of live orders by the pricing mode each used. Always all four modes, kobo amounts. */
+  pricingStats: (teamId: string) => apiService.adminDeveloperPricingStats(teamId),
   approve: (teamId: string) => apiService.adminApproveDeveloperLive(teamId),
   reject: (teamId: string, reason: string) => apiService.adminRejectDeveloperLive(teamId, { reason }),
   /** Live mode only: test keys keep working. */

@@ -725,6 +725,13 @@ export const useDeveloper = (teamId: string) =>
     queryFn: () => developers.get(teamId),
     enabled: Boolean(teamId),
   });
+/** The team's last 30 days of live orders by pricing mode (read-only; the API decides the window). */
+export const useDeveloperPricingStats = (teamId: string) =>
+  useQuery({
+    queryKey: ["developers", "pricing-stats", teamId],
+    queryFn: () => developers.pricingStats(teamId),
+    enabled: Boolean(teamId),
+  });
 /** Polls every 30s, about as often as the alert check (every minute) has something new. */
 export const useDeveloperMonitoring = (enabled = true) =>
   useQuery({
